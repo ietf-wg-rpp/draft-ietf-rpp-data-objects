@@ -2255,7 +2255,7 @@ The Service Notice Message Object is not linked to a specific object or process 
     * Constraints: The element is only applicable if the value of `dnssecType` is `ds` or `both`.
   * DNSSEC Interface Type
     * Identifier: dnssecType
-    * Cardinality: 0..1
+    * Cardinality: 0-1
     * Mutability: read-only
     * Data Type: String
     * Description: The DNSSEC interface supported for the TLD.
@@ -2265,8 +2265,15 @@ The Service Notice Message Object is not linked to a specific object or process 
     * Cardinality: 1
     * Mutability: read-only
     * Data Type: String
-    * Description: The Nameserer interface supported for the TLD.
+    * Description: The nameserver interface supported for the TLD.
     * Constraints: The value MUST be one of `host`, `ns`. The value `host` indicates that Host Object references are supported, `ns` that NS records are supported.
+  * Transfer Direction
+    * Identifier: transferDirection
+    * Cardinality: 0-1
+    * Mutability: read-only
+    * Data Type: String
+    * Description: The transfer direction supported for the TLD.
+    * Constraints: The value MUST be one of `push`, `pull`, or `both`. The value `pull` indicates that inbound transfers are supported, `push` that outbound transfers are supported, and `both` that both inbound and outbound transfers are supported.
 
 ### IDN LGR Object
 
@@ -5213,6 +5220,8 @@ Data Elements
 | dnssecAlg | DNSSEC Algorithms | 0+ | read-only | Integer | The DNSSEC algorithm numbers allowed for domain names in the TLD. |
 | dnssecDsDigestType | DNSSEC DS Digest Types | 0+ | read-only | Integer | The DS digest type numbers allowed for DS records of domain names in the TLD. |
 | dnssecType | DNSSEC Interface Type | 0-1 | read-only | String | The DNSSEC interface supported: `dnskey`, `ds` or `both`. |
+| nameserverType | Nameserver Interface Type | 1 | read-only | String | The nameserver interface supported: `host` or `ns`. |
+| transferDirection | Transfer Direction | 0-1 | read-only | String | The transfer direction supported for the TLD. The value MUST be one of `push`, `pull`, or `both`. |
 
 Object: discoveryIdnLgr
 
