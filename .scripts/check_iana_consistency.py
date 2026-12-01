@@ -1800,6 +1800,9 @@ def _walk_envelope_level(lines: list[str], start: int, end: int, level: int,
             obj.unique_identifier = _parse_unique_identifier(
                 lines, heading_line + 1, header_end)
             objects.append(obj)
+            # Objects MAY also be defined in nested subsections of an object.
+            objects.extend(_walk_envelope_level(lines, heading_line + 1, block_end,
+                                                level + 1, obj_type, group_notes))
             continue
         children = _find_sibling_headings(lines, heading_line + 1, block_end,
                                           level=level + 1)
