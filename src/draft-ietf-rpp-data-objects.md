@@ -4190,7 +4190,11 @@ Description: Abstract base type for the process-specific data carried in the dat
 
 Reference: [This-ID]
 
-Data Elements: (None)
+Data Elements:
+
+| Element Identifier | Element Name | Card. | Mutability  | Data Type | Description |
+| ------------------ | ------------ | ----- | ----------- | --------- | ----------- |
+| Process Id | processId | 1 | read-only | Identifier | A server-unique identifier for the process data. |
 
 Object: process
 
