@@ -157,10 +157,6 @@ mappings:
     set:
       key_pattern: '^[a-z][a-z0-9-]*$'
 
-  - text: "The values MUST be positive Integers."
-    set:
-      value_range: {min: 1}
-
   - text: "The values MUST be positive Integers in the range 1 to 2147483647."
     set:
       value_range: {min: 1, max: 2147483647}
