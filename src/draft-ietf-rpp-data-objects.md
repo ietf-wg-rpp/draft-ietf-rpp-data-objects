@@ -3360,7 +3360,7 @@ A> TODO: how handle the "custom" contact type?
     * Allowed role values MAY be constrained by server policy.
 
 * Process
-  * Identifier: processes
+  * Identifier: process
   * Cardinality: 0-1
   * Mutability: read-only
   * Data Type: Process Data Object
