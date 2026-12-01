@@ -1812,7 +1812,7 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
     * Description: Controls the caching behaviour of DNS resource records. The dictionary is keyed by lowercase record type name, with values representing the TTL in seconds for that record type.
     * Constraints:
       * The keys MUST be valid DNS resource record type names in lowercase.
-      * The values MUST be positive Integers in the range 1 to 2147483647 (2^31 - 1), the maximum TTL defined in Section 8 of [@RFC2181].
+      * The values MUST be positive Integers in the range 1 to 2147483647.
       * The allowed value ranges MAY be constrained by server policy.
       * A server MAY ignore client-specified TTL values and apply default or policy-defined values.
   * Maximum Signature Lifetime
@@ -1823,7 +1823,7 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
     * Description: Specifies a child's preference for the maximum number of seconds after signature generation when the parent's signature on signed DNS information should expire. The dictionary is keyed by lower-case record type name, with values representing the maximum signature lifetime in seconds for that record type. The value applies to the RRSIG resource record over the signed DNS RRset. See Section 3 of [@RFC4034] for information on the RRSIG resource record. This corresponds to the maxSigLife concept from [@RFC5910].
     * Constraints:
       * The keys MUST be valid DNS resource record type names in lowercase.
-      * The values MUST be positive Integers in the range 1 to 2147483647 (2^31 - 1), the range of the 32-bit signed integer used for `maxSigLife` in [@RFC5910].
+      * The values MUST be positive Integers in the range 1 to 2147483647.
       * A server MAY ignore client-specified values and apply its own default signature expiration policy.
 
 ## DNS Data Object
