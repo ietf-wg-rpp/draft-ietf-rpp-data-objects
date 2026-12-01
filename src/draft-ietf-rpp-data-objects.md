@@ -36,12 +36,12 @@ organization = "SIDN Labs"
 
 .# Abstract
 
-This document defines data objects for the RESTful Provisioning Protocol (RPP) and sets up the IANA RPP Data Object Registry to describe and catalogue them. Specifically, it details the logical structure, constraints, and protocol operations (including their inputs, outputs, and business logic) for registry resources: domain names, contacts, hosts, organisations, users, and messages, as well as the discovery and profile objects that describe server capabilities. In accordance with the RPP architecture, these definitions focus entirely on the semantics, remaining independent of any specific data representation or media type (e.g., JSON or XML).
+This document defines data objects for the RESTful Provisioning Protocol (RPP) and sets up the IANA RPP Data Object Registry to describe and catalogue them. Specifically, it details the logical structure, constraints, and protocol operations (including their inputs, outputs, and business logic) for registry resources: domain names, contacts, hosts, organisations, users, processes, and messages, as well as the discovery and profile objects that describe server capabilities. In accordance with the RPP architecture, these definitions focus entirely on the semantics, remaining independent of any specific data representation or media type (e.g., JSON or XML).
 
 {mainmatter}
 
 # Introduction
-The RESTful Provisioning Protocol (RPP) defines a set of data objects used to represent and manage registry resources, including domain names, contacts, hosts, organisations, users, and messages, as well as the discovery and profile objects that describe server capabilities. This initial list is not exhaustive; additional resource and component objects MAY be defined in future revisions or introduced via IANA registration to support new features and operational needs.
+The RESTful Provisioning Protocol (RPP) defines a set of data objects used to represent and manage registry resources, including domain names, contacts, hosts, organisations, users, processes, and messages, as well as the discovery and profile objects that describe server capabilities. This initial list is not exhaustive; additional resource and component objects MAY be defined in future revisions or introduced via IANA registration to support new features and operational needs.
 
 In accordance with the RPP architecture [@!I-D.ietf-rpp-architecture], a core architectural principle is the clear distinction between the abstract data model and its concrete data representation. The data model defines the logical structure, relationships, and constraints of the objects, independent of formatting. The data representation defines how these abstract concepts are expressed in specific formats (e.g., JSON, XML, or YAML).
 
@@ -1814,44 +1814,26 @@ A> TODO: Model Disclose in universal (extendible) way
 
 A> TBC: IANA registry for role types and statuses? must be compat with EPP
 
-## Processes Object
+## Process Owner Object
 
-* Name: Processes Object
-* Identifier: processes
-* Description: A container grouping the Process Objects (#process-objects) currently or recently initiated on a Data Object. Each data element MUST be named after the identifier of a Process Object and MUST be of type Aggregation of that Process Object. The data elements below are the process types defined in this document. Extensions MUST add further data elements for the Process Objects they define.
+* Name: Process Owner Object
+* Identifier: processOwner
+* Description: Component Object that identifies the Owner Data Object, the Data Object on which a process was initiated.
 * Data Elements:
-  * Transfer Processes
-    * Identifier: transferProcess
-    * Cardinality: 0+
-    * Mutability: read-only
-    * Data Type: Aggregation[Transfer Process Object]
-    * Direct Access: true
-    * Description: The transfer processes initiated on the owning Data Object.
-    * Constraints: (None)
-  * Renew Processes
-    * Identifier: renewProcess
-    * Cardinality: 0+
-    * Mutability: read-only
-    * Data Type: Aggregation[Renew Process Object]
-    * Direct Access: true
-    * Description: The renew processes initiated on the owning Data Object.
-    * Constraints: (None)
-  * Restore Processes
-    * Identifier: restoreProcess
-    * Cardinality: 0+
-    * Mutability: read-only
-    * Data Type: Aggregation[Restore Process Object]
-    * Direct Access: true
-    * Description: The restore processes initiated on the owning Data Object.
-    * Constraints: (None)
-  * Create Processes
-    * Identifier: createProcess
-    * Cardinality: 0+
-    * Mutability: read-only
-    * Data Type: Aggregation[Create Process Object]
-    * Direct Access: true
-    * Description: The create processes initiated on the owning Data Object.
-    * Constraints: (None)
+  * Object Type
+    * Identifier: objectType
+    * Cardinality: 1
+    * Mutability: create-only
+    * Data Type: String
+    * Description: The Data Object type that owns the process.
+    * Constraints: MUST identify a Data Object type supported by the server.
+  * Object Identifier
+    * Identifier: objectId
+    * Cardinality: 1
+    * Mutability: create-only
+    * Data Type: String
+    * Description: The Unique Identifier value of the owning Data Object.
+    * Constraints: The value MUST be valid for the Data Object type identified by `objectType`.
 
 ## Base Process Object {#base-process}
 
@@ -1997,7 +1979,7 @@ The Review Response Object defines the data elements for returning the result of
     * Identifier: process
     * Cardinality: 0-1
     * Mutability: read-only
-    * Data Type: Base Process Object
+    * Data Type: Process Data Object
     * Description: The process whose operation was subject to the offline review.
     * Constraints: Present when the reviewed operation was performed through a Process Object (create, renew, transfer, or restore) and the server exposes that Process Object; absent otherwise, including for update and delete operations.
 
@@ -2034,9 +2016,9 @@ The Review Response Object defines the data elements for returning the result of
     * Identifier: process
     * Cardinality: 0-1
     * Mutability: read-only
-    * Data Type: Transfer Process Object
+    * Data Type: Process Data Object
     * Description: The transfer process the message pertains to.
-    * Constraints: Absent if the server does not expose the Transfer Process Object.
+    * Constraints: Absent if the server does not expose the Process Data Object.
 
 ### Transfer Outcome Message Object
 
@@ -2077,9 +2059,9 @@ The Review Response Object defines the data elements for returning the result of
     * Identifier: process
     * Cardinality: 0-1
     * Mutability: read-only
-    * Data Type: Transfer Process Object
+    * Data Type: Process Data Object
     * Description: The transfer process the message pertains to.
-    * Constraints: Absent if the server does not expose the Transfer Process Object.
+    * Constraints: Absent if the server does not expose the Process Data Object.
 
 ### Expiration Deletion Message Object
 
@@ -2769,13 +2751,12 @@ A> TBC: IANA registry for contact role label?
   * Constraints:
     * This element MUST only be returned if the querying client is the sponsoring client or if the client supplied valid Object Authorisation with the operation.
 
-* Processes
-  * Identifier: processes
+* Process
+  * Identifier: process
   * Cardinality: 0-1
   * Mutability: read-only
-  * Data Type: Processes Object
-  * Direct Access: true
-  * Description: The Process Objects currently or recently initiated on the domain object.
+  * Data Type: Process Data Object
+  * Description: The most recent Process Data Object initiated on the domain object.
   * Constraints: (None)
 
 ## Operations
@@ -3049,13 +3030,13 @@ The following data elements are defined for the Contact Data Object.
   * Constraints:
     * A server MUST reject any transaction that requests disclosure practices that do not conform to the server's announced data-collection policy.
 
-* Processes
-  * Identifier: processes
+* Process
+  * Identifier: process
   * Cardinality: 0-1
-  * Mutability: read-only
-  * Data Type: Processes Object
+  * Mutability: create-only
+  * Data Type: Process Data Object
   * Direct Access: true
-  * Description: The Process Objects currently or recently initiated on the contact object.
+  * Description: The most recent Process Data Object initiated on the contact object.
   * Constraints: (None)
 
 A> TBC: IANA registry for statuses?
@@ -3198,13 +3179,12 @@ The following data elements are defined for the Host Data Object.
     * In EPP Compatibility Profile the record entries MUST be limited to A and AAAA entries for IPv4 and IPv6 glue records respectively.
     * In EPP Compatibility Profile, IPv4 addresses MUST conform to [@!RFC0791] and IPv6 addresses MUST conform to [@!RFC4291]. A server MAY reject IP addresses that have not been allocated for public use by IANA.
 
-* Processes
-  * Identifier: processes
+* Process
+  * Identifier: process
   * Cardinality: 0-1
-  * Mutability: read-only
-  * Data Type: Processes Object
-  * Direct Access: true
-  * Description: The Process Objects currently or recently initiated on the host object.
+  * Mutability: create-only
+  * Data Type: Process Data Object
+  * Description: The most recent Process Data Object initiated on the host object.
   * Constraints: (None)
 
 ## Operations
@@ -3379,13 +3359,12 @@ A> TODO: how handle the "custom" contact type?
     * Each role value MUST be a non-empty string.
     * Allowed role values MAY be constrained by server policy.
 
-* Processes
+* Process
   * Identifier: processes
   * Cardinality: 0-1
   * Mutability: read-only
-  * Data Type: Processes Object
-  * Direct Access: true
-  * Description: The Process Objects currently or recently initiated on the organisation object.
+  * Data Type: Process Data Object
+  * Description: The most recent Process Data Object initiated on the organisation object.
   * Constraints: (None)
 
 A> TODO: define an IANA registry for user roles?
@@ -3443,6 +3422,87 @@ The Delete operation allows a client to remove an existing Organisation Data Obj
 An organisation object MUST NOT be deleted if it is associated with other known objects (e.g., domain names, contacts, or child organisations). The server MUST reject such a delete request and notify the client that object relationships exist.
 
 The error response SHOULD indicate the related associated objects.
+
+# Process Data Object {#process-data-object}
+
+## Object Description
+
+* Name: Process Data Object
+* Identifier: process
+* Unique Identifier: id
+* Description: Represents a process instance as a top-level resource. The process-specific data is carried in the polymorphic `data` element. 
+
+## Data Elements
+
+* ID
+  * Identifier: id
+  * Cardinality: 1
+  * Mutability: create-only
+  * Data Type: Identifier
+  * Description: A server-unique identifier for the process instance.
+  * Constraints: The value is assigned by the server.
+* Owner
+  * Identifier: owner
+  * Cardinality: 1
+  * Mutability: create-only
+  * Data Type: Process Owner Object
+  * Description: Identifies the Owner Data Object, the Data Object on which the process was initiated.
+  * Constraints: The owner MUST be a Data Object on which the process type can be initiated. The owner cannot be changed after process creation.
+* Creation Date
+  * Identifier: creationDate
+  * Cardinality: 1
+  * Mutability: read-only
+  * Data Type: Timestamp
+  * Description: The date and time when the process was initiated.
+  * Constraints: The value is set by the server.
+* Data
+  * Identifier: data
+  * Cardinality: 1
+  * Mutability: read-write
+  * Data Type: Base Process Object
+  * Description: The data for the specific process type, such as a transfer, renewal, or restore process.
+  * Constraints:
+    * The value MUST be an instance of a non-abstract Process Object. The representation MUST identify its concrete type using the representation's polymorphism mechanism.
+
+## Operations
+
+The Process Data Object uses the uniform interface operations. The supported operations and their behaviour depend on the concrete Process Object in `data`.
+
+### Create Operation
+
+* Identifier: create
+
+The Create operation initiates the process identified by the concrete type of `data`, for the Data Object identified by `owner`. On success, the server creates a Process Data Object.
+
+* Authorisation:
+  * The client MUST NOT be allowed to directly create a process on the owner Data Object.
+
+### Read Operation
+
+* Identifier: read
+
+The Read operation retrieves a Process Data Object.
+
+* Authorisation:
+  * The client MUST be authorised to read the process, as defined by the concrete Process Object and its owner Data Object.
+
+### Query Operation
+
+* Identifier: query
+
+The Query operation retrieves Process Data Object instances. A server MAY support querying and listing processes. If supported, the server MUST apply the authorisation rules of each process type and owner Data Object.
+
+### Update Operation
+
+* Identifier: update
+
+The Update operation modifies process data only where the concrete Process Object defines writable data and supports Update. The client MUST be authorised to directly update the process.
+
+### Delete Operation
+
+* Identifier: delete
+
+The Delete operation is not supported for Process Data Objects. The server MAY choose remove completed or cancelled processes according to its own policy.
 
 # Message Data Object
 
@@ -3590,13 +3650,12 @@ The following data elements are defined for the User Data Object.
   * Data Type: Aggregation[Organisation Data Object]
   * Description: A reference to the owner organisation object.
   * Constraints: (None)
-* Processes
-  * Identifier: processes
+* Process
+  * Identifier: process
   * Cardinality: 0-1
   * Mutability: read-only
-  * Data Type: Processes Object
-  * Direct Access: true
-  * Description: The Process Objects currently or recently initiated on the user object.
+  * Data Type: Process Data Object
+  * Description: The most recent Process Object initiated on the user object.
   * Constraints: (None)
 
 A> TODO: what other data elements should be included for the User Data Object?
@@ -4105,23 +4164,21 @@ Data Elements
 | upDate             | Update Date          | 0-1   | read-only  | Timestamp         | The date and time of the most recent object modification.               |
 | trDate             | Transfer Date        | 0-1   | read-only  | Timestamp         | The date and time of the most recent successful object transfer.        |
 
-Object: processes
+Object: processOwner
 
-Object Name: Processes Object
+Object Name: Process Owner Object
 
 Object Type: Component
 
-Description: A container grouping the Process Objects currently or recently initiated on a Data Object, structured as a dictionary keyed by process type where each element holds an unordered array of Process Objects of that type. The set of process-type data elements is extensible; extensions MAY register additional process-type elements.
+Description: Component Object that identifies the Owner Data Object, the Data Object on which a process was initiated.
 
 Reference: [This-ID]
 
 Data Elements
-| Element Identifier | Element Name      | Card. | Mutability | Data Type                             | Description                                                 |
-| ------------------ | ----------------- | ----- | ---------- | ------------------------------------- | ----------------------------------------------------------- |
-| transferProcess    | Transfer Processes | 0+   | read-only  | Aggregation [Transfer Process Object] | The transfer processes initiated on the owning Data Object. |
-| renewProcess       | Renew Processes   | 0+    | read-only  | Aggregation [Renew Process Object]    | The renew processes initiated on the owning Data Object.    |
-| restoreProcess     | Restore Processes | 0+    | read-only  | Aggregation [Restore Process Object]  | The restore processes initiated on the owning Data Object.  |
-| createProcess      | Create Processes  | 0+    | read-only  | Aggregation [Create Process Object]   | The create processes initiated on the owning Data Object.   |
+| Element Identifier | Element Name   | Card. | Mutability  | Data Type | Description |
+| ------------------ | -------------- | ----- | ----------- | --------- | ----------- |
+| objectType         | Object Type    | 1     | create-only | String    | The Identifier of the Data Object that owns the process. |
+| objectId           | Object Identifier | 1  | create-only | String    | The Unique Identifier value of the owning Data Object. |
 
 Object: baseProcess
 
@@ -4129,14 +4186,81 @@ Object Name: Base Process Object
 
 Object Type: Component
 
-Description: Base structure for all Process Objects, containing the data elements common to every process.
+Description: Abstract base type for the process-specific data carried in the data element of a Process Data Object.
+
+Reference: [This-ID]
+
+Data Elements: (None)
+
+Object: process
+
+Object Name: Process Data Object
+
+Object Type: Resource
+
+Description: Represents a process instance as a top-level resource. The process-specific data is carried in the polymorphic data element.
 
 Reference: [This-ID]
 
 Data Elements
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description                                                                                |
-| ------------------ | ------------ | ----- | ---------- | --------- | ------------------------------------------------------------------------------------------ |
-| processId          | Process ID   | 0-1   | read-only  | String    | A server-assigned identifier of the process instance, unique within the Owner Data Object. |
+| Element Identifier | Element Name | Card. | Mutability  | Data Type | Description |
+| ------------------ | ------------ | ----- | ----------- | --------- | ----------- |
+| id | ID | 1 | read-only | Identifier | A server-unique identifier for the process instance. |
+| owner | Owner | 1 | create-only | Process Owner Object | Identifies the Owner Data Object, the Data Object on which the process was initiated. |
+| creationDate | Creation Date | 1 | read-only | Timestamp | The date and time when the process was initiated. |
+| data | Data | 1 | read-write | Base Process Object | The data for the specific process type. |
+
+Operations
+
+Operation: Create
+
+Operation Identifier: create
+
+Description: Initiates the process identified by the concrete type of data for the Data Object identified by owner.
+
+Input Data Elements: (None)
+
+Parameters: (None)
+
+Operation: Read
+
+Operation Identifier: read
+
+Description: Retrieves a Process Data Object.
+
+Input Data Elements: (None)
+
+Parameters: (None)
+
+Operation: Query
+
+Operation Identifier: query
+
+Description: Retrieves zero or more Process Data Objects.
+
+Input Data Elements: (None)
+
+Parameters: (None)
+
+Operation: Update
+
+Operation Identifier: update
+
+Description: Modifies writable process data when supported by the concrete Process Object.
+
+Input Data Elements: (None)
+
+Parameters: (None)
+
+Operation: Delete
+
+Operation Identifier: delete
+
+Description: Cancels or removes a process when supported by the concrete Process Object.
+
+Input Data Elements: (None)
+
+Parameters: (None)
 
 Object: baseAvailability
 
@@ -4232,7 +4356,7 @@ Data Elements
 | serverTransactionId | Server Transaction ID | 1     | read-only   | String              | The server transaction identifier returned for the original request.      |
 | completionDate      | Completion Date       | 1     | read-only   | Timestamp           | The date and time when review of the requested action was completed.      |
 | message             | Message               | 1     | read-only   | String              | Human-readable message associated with the review response.               |
-| process             | Process               | 0-1   | read-only   | Base Process Object | The process whose operation was subject to the offline review.            |
+| process             | Process               | 0-1   | read-only   | Process Data Object | The process whose operation was subject to the offline review.            |
 
 Object: transferRequestMessage
 
@@ -4252,7 +4376,7 @@ Data Elements
 | status             | Transfer Status | 1     | read-only  | String                  | The current state of the transfer request.                               |
 | requestDate        | Request Date    | 1     | read-only  | Timestamp               | The date and time the transfer was requested.                            |
 | actionDate         | Action Date     | 0-1   | read-only  | Timestamp               | The deadline for responding before the server takes an automated action. |
-| process            | Process         | 0-1   | read-only  | Transfer Process Object | The transfer process the message pertains to.                            |
+| process            | Process         | 0-1   | read-only  | Process Data Object | The transfer process the message pertains to.                            |
 
 Object: transferOutcomeMessage
 
@@ -4273,7 +4397,7 @@ Data Elements
 | requestDate        | Request Date    | 1     | read-only  | Timestamp               | The date and time the transfer was requested.                                                    |
 | actionDate         | Action Date     | 1     | read-only  | Timestamp               | The date and time the transfer request was resolved.                                             |
 | expiryDate         | Expiry Date     | 0-1   | read-only  | Timestamp               | The end of the object's validity period if the operation causes a change in the validity period. |
-| process            | Process         | 0-1   | read-only  | Transfer Process Object | The transfer process the message pertains to.                                                    |
+| process            | Process         | 0-1   | read-only  | Process Data Object | The transfer process the message pertains to.                                                    |
 
 Object: expirationDeletionMessage
 
@@ -4335,7 +4459,7 @@ Object Type: Process
 
 Extends: baseProcess
 
-Description: Represents a transfer request for a provisioned object. Creating this object initiates the transfer. Approve and Reject are additional operations; Delete corresponds to cancel.
+Description: Represents the process-specific data for a transfer request. A Process Data Object containing this type represents the transfer resource.
 
 Reference: [This-ID]
 
@@ -4430,7 +4554,7 @@ Operation: Create
 
 Operation Identifier: renewCreate
 
-Description: Initiates a renewal of a provisioned object by creating a Renew Process Object. 
+Description: Initiates a renewal of a provisioned object by creating a Renew Process Object.
 
 Input Data Elements: (None)
 
@@ -4661,7 +4785,7 @@ Data Elements
 | subordinateHosts | Subordinate Hosts         | 0+    | read-only   | Aggregation [Host Data Object]            | Subordinate host names.                                                                                            |
 | expiryDate       | Expiry Date               | 0-1   | read-only   | Timestamp                                 | Expiry timestamp.                                                                                                  |
 | authInfo         | Authorisation Information | 0-1   | read-write  | Authorisation Information Object          | Authorisation information for the object.                                                                          |
-| processes        | Processes                 | 0-1   | read-only   | Processes Object                          | Process Objects initiated on the domain object.                                                                    |
+| process         | Process                 | 0-1   | read-only   | Processes Data Object                          | Most recent Process Objects initiated on the domain object.                                                                    |
 
 Operations
 
@@ -4739,7 +4863,7 @@ Data Elements
 | contactInfo  | Contact Information       | 1     | read-write  | External:RPP-JSContact-Profile:Card | JSContact Card information.                                                                                             |
 | authInfo     | Authorisation Information | 0-1   | read-write  | Authorisation Information Object    | Authorisation information associated with the contact object.                                                           |
 | disclose     | Disclose                  | 0-1   | read-write  | Disclose Object                     | Identifies elements that require exceptional server-operator handling to allow or restrict disclosure to third parties. |
-| processes    | Processes                 | 0-1   | read-only   | Processes Object                    | Process Objects initiated on the contact object.                                                                        |
+| process    | Process                 | 0-1   | read-only   | Process Data Object                    | Most recent Process Object initiated on the contact object.                                                                        |
 
 Operations
 
@@ -4810,7 +4934,7 @@ Data Elements
 | provMetadata | Provisioning Metadata | 1     | read-only  | Provisioning Metadata Object | Standard metadata about object lifecycle and ownership.            |
 | status       | Status                | 1+    | read-write | Host Status Object           | The current status descriptors for the host.                       |
 | dns          | DNS Data              | 0-1   | read-write | DNS Data Object              | DNS resource records and operational controls related to the host. |
-| processes    | Processes             | 0-1   | read-only  | Processes Object             | Process Objects initiated on the host object. |
+| process    | Process             | 0-1   | read-only  | Process Data Object             | Most recent Process Object initiated on the host object. |
 
 Operations
 
@@ -4893,7 +5017,7 @@ Data Elements
 | contactInfo  | Contact Information    | 0-1   | read-write  | External:RPP-JSContact-Profile:Card              | Contact information.                                                                        |
 | contacts     | Contacts               | 0+    | read-write  | LabelledAggregation[Contact Data Object]         | Identifiers of contact objects associated with the organisation.                            |
 | users        | Users                  | 0+    | read-write  | LabelledAggregation [User Data Object]           | Identifiers of user objects associated with the organisation.                               |
-| processes    | Processes              | 0-1   | read-only   | Processes Object                                 | Process Objects initiated on the organisation object.                                       |
+| process    | Process              | 0-1   | read-only   | Process Data Object                                 | Most recent Process Object initiated on the organisation object.                                       |
 
 Operations
 
@@ -5016,7 +5140,7 @@ Data Elements
 | id           | User Identifier | 1     | create-only | Identifier                             | A unique identifier for the user. MUST be globally unique in the server scope. |
 | details      | Details         | 1     | read-write  | External:RPP-JSContact-Profile:Card    | The details of the user.                                                       |
 | status       | Status          | 1     | read-write  | User Status Object                     | The current status of the user.                                                |
-| processes    | Processes       | 0-1   | read-only   | Processes Object                       | Process Objects initiated on the user object.                                  |
+| process    | Process       | 0-1   | read-only   | Process Data Object                       | Most recent Process Object initiated on the user object.                                  |
 | description  | Description     | 0-1   | read-write  | String                                 | A description of the user                                                      |
 | organisation | Organisation    | 1     | read-only   | Aggregation [Organisation Data Object] | A reference to the owner organisation object.                                  |
 
@@ -5533,6 +5657,8 @@ A> TODO: write security considerations, if any
 {toc="exclude"}
 {numbered="false"}
 ## draft-ietf-rpp-data-objects -02 - -03
+
+* introduced the top-level Process Data Object with a polymorphic `data` element #221
 
 
 {toc="exclude"}
