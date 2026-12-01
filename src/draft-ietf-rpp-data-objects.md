@@ -3035,7 +3035,6 @@ The following data elements are defined for the Contact Data Object.
   * Cardinality: 0-1
   * Mutability: create-only
   * Data Type: Process Data Object
-  * Direct Access: true
   * Description: The most recent Process Data Object initiated on the contact object.
   * Constraints: (None)
 
@@ -4194,7 +4193,7 @@ Data Elements:
 
 | Element Identifier | Element Name | Card. | Mutability  | Data Type | Description |
 | ------------------ | ------------ | ----- | ----------- | --------- | ----------- |
-| ProcessId | Process ID | 1 | read-only | Identifier | A server-unique identifier for the process data. |
+| processId | Process ID | 1 | read-only | Identifier | A server-unique identifier for the process data. |
 
 Object: process
 
