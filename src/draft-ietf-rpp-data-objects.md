@@ -1633,11 +1633,11 @@ Table: User Status Exclusions
       * In EPP Compatibility Profile with DNSSEC Extension ([@RFC5910]), the following DNS RDATA component objects MUST additionally be supported: DNS DS RDATA Object and DNS DNSKEY RDATA Object.
       * Support for the DNS MX RDATA Object is OPTIONAL.
 
-### DNS RDATA Component Objects {#rdata-structures}
+## DNS RDATA Component Objects {#rdata-structures}
 
 The RDATA of a DNS Resource Record Object is polymorphic. All RDATA component objects extend the abstract DNS RDATA Object.
 
-#### DNS RDATA Object
+### DNS RDATA Object
 
 * Name: DNS RDATA Object
 * Identifier: dnsRdata
@@ -1645,7 +1645,7 @@ The RDATA of a DNS Resource Record Object is polymorphic. All RDATA component ob
 * Description: Base structure for the RDATA of a DNS resource record. Each DNS RDATA component object extends this object.
 * Data Elements: (None)
 
-#### DNS NS RDATA Object
+### DNS NS RDATA Object
 
 * Name: DNS NS RDATA Object
 * Identifier: dnsRdataNs
@@ -1660,7 +1660,7 @@ The RDATA of a DNS Resource Record Object is polymorphic. All RDATA component ob
     * Description: The fully qualified domain name of the nameserver, a `<domain-name>` in [@!RFC1035].
     * Constraints: (None)
 
-#### DNS A RDATA Object
+### DNS A RDATA Object
 
 * Name: DNS A RDATA Object
 * Identifier: dnsRdataA
@@ -1676,7 +1676,7 @@ The RDATA of a DNS Resource Record Object is polymorphic. All RDATA component ob
     * Constraints:
       * The value MUST be an IPv4 address in dotted-decimal notation.
 
-#### DNS AAAA RDATA Object
+### DNS AAAA RDATA Object
 
 * Name: DNS AAAA RDATA Object
 * Identifier: dnsRdataAaaa
@@ -1692,7 +1692,7 @@ The RDATA of a DNS Resource Record Object is polymorphic. All RDATA component ob
     * Constraints:
       * The value MUST be an IPv6 address in the text representation defined in [@!RFC5952].
 
-#### DNS MX RDATA Object
+### DNS MX RDATA Object
 
 * Name: DNS MX RDATA Object
 * Identifier: dnsRdataMx
@@ -1715,7 +1715,7 @@ The RDATA of a DNS Resource Record Object is polymorphic. All RDATA component ob
     * Description: The domain name of the host.
     * Constraints: (None)
 
-#### DNS DS RDATA Object
+### DNS DS RDATA Object
 
 * Name: DNS DS RDATA Object
 * Identifier: dnsRdataDs
@@ -1755,7 +1755,7 @@ The RDATA of a DNS Resource Record Object is polymorphic. All RDATA component ob
     * Constraints:
       * Where the representation encodes binary data as text, the hexadecimal encoding used in the presentation format of Section 5.3 of [@RFC4034] SHOULD be used.
 
-#### DNS DNSKEY RDATA Object
+### DNS DNSKEY RDATA Object
 
 * Name: DNS DNSKEY RDATA Object
 * Identifier: dnsRdataDnskey
