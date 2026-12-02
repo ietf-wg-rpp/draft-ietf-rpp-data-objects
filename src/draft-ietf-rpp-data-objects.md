@@ -1690,7 +1690,8 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
     * Constraints:
       * Allowed record types MAY be constrained by server policy.
       * In EPP Compatibility Profile with DNSSEC Extension [@RFC5910], records of type DS and DNSKEY MUST be supported in addition to NS, A, and AAAA.
-      * A server MUST support either DS or DNSKEY or both record types for DNSSEC provisioning. If provided with only DNSKEY, a server MUST calculate the DS record. If both record types are provided, a server MAY use the DNSKEY to validate the DS record.
+      * A server MUST support either the DS or DNSKEY or both record types for DNSSEC provisioning.
+      * A server MUST NOT allow mixing of DS and DNSKEY record types within a single request or response, except during a transition period, during which the server MAY support both.
   * Controls
     * Identifier: controls
     * Cardinality: 0-1
@@ -5529,6 +5530,10 @@ A> TODO: write security considerations, if any
 {removeInRFC="true"}
 {toc="exclude"}
 # Changes History
+
+## draft-ietf-rpp-data-objects -02 - -03
+
+* Added constrainst for the use of DNSSEC record types #225
 
 {toc="exclude"}
 {numbered="false"}
