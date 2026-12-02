@@ -1815,6 +1815,7 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
       * The values MUST be positive Integers in the range 1 to 2147483647.
       * The allowed value ranges MAY be constrained by server policy.
       * A server MAY ignore client-specified TTL values and apply default or policy-defined values.
+      * In EPP Compatibility Profile this data element MUST NOT be used.
   * Maximum Signature Lifetime
     * Identifier: maxSigLifetime
     * Cardinality: 0-1
@@ -1825,6 +1826,7 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
       * The keys MUST be valid DNS resource record type names in lowercase.
       * The values MUST be positive Integers in the range 1 to 2147483647.
       * A server MAY ignore client-specified values and apply its own default signature expiration policy.
+      * In EPP Compatibility Profile this data element MUST NOT be used.
 
 ## DNS Data Object
 
@@ -5807,6 +5809,7 @@ A> TODO: write security considerations, if any
 ## draft-ietf-rpp-data-objects -02 - -03
 
 * add new abstract DNS RDATA Object and concrete NS, A, AAAA, MX, DS and DNSKEY RDATA component objects #150
+* Added EPP compatibility profile constraints to DNS Operational Controls Object TTL and maximum signature lifetime #232
 
 {toc="exclude"}
 {numbered="false"}
