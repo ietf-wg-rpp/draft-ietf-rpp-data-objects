@@ -2219,19 +2219,42 @@ The Service Notice Message Object is not linked to a specific object or process 
       * For standard extensions, the value MUST be the URL of the extension in the IANA registry.
       * For private extensions, the value MUST be the URL of the extension specification. The domain name used in the URL MUST resolve and the URL MUST be accessible to the client.
 
-### TLD Object
+### Provisionable Object
 
-* Name: Discovery TLD Object
-* Identifier: discoveryTld
-* Description: Describes a top-level domain (TLD) supported by the server, including the allowed registration periods and the supported DNSSEC parameters.
+* Name: Discovery Provisionable Object
+* Identifier: discoveryObject
+* Description: Describes a data object supported by the server, optionally with TLD-specific configuration for that data object.
 * Data Elements:
-  * Name
-    * Identifier: name
+  * ID
+    * Identifier: id
     * Cardinality: 1
     * Mutability: read-only
     * Data Type: String
-    * Description: The TLD, for example "example".
-    * Constraints: (None)
+    * Description: The identifier of the data object, for example "domainName", "host" or "contact".
+    * Constraints: The value MUST be a valid object identifier as defined in the RPP Data Object Registry.
+  * TLD Configurations
+    * Identifier: tldConfigs
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Discovery TLD Config Object
+    * Description: The TLD-specific configuration of the data object. Each configuration applies to all TLDs listed in it, so that TLDs with the same configuration share a single entry.
+    * Constraints:
+      * A TLD MUST NOT be listed in more than one TLD configuration of the same data object.
+      * If a data object has no TLD configuration for a TLD, the server defaults apply for that TLD.
+
+### TLD Config Object
+
+* Name: Discovery TLD Config Object
+* Identifier: discoveryTldConfig
+* Description: Describes the configuration shared by one or more top-level domains (TLDs) for a data object, including the allowed registration periods and the supported DNSSEC parameters.
+* Data Elements:
+  * TLDs
+    * Identifier: tlds
+    * Cardinality: 1+
+    * Mutability: read-only
+    * Data Type: String
+    * Description: The TLDs to which this configuration applies, for example "example".
+    * Constraints: Each value SHOULD also be listed in the `tlds` data element of the Discovery Data Object.
   * Registration Periods
     * Identifier: regPeriod
     * Cardinality: 0+
@@ -3732,8 +3755,8 @@ The following data elements are defined for the Discovery Data Object.
   * Identifier: tlds
   * Cardinality: 1+
   * Mutability: read-only
-  * Data Type: Discovery TLD Object
-  * Description: The TLDs supported by the server, with their registration periods and DNSSEC parameters.
+  * Data Type: String
+  * Description: The TLDs supported by the server, for example "example" or "org". TLD-specific configuration is provided per data object in `objects`.
   * Constraints: (None)
 
 * Extensions
@@ -3755,8 +3778,8 @@ The following data elements are defined for the Discovery Data Object.
   * Identifier: objects
   * Cardinality: 1+
   * Mutability: read-only
-  * Data Type: String
-  * Description: The list of identifiers of data objects supported by the server
+  * Data Type: Discovery Provisionable Object
+  * Description: The data objects supported by the server, each optionally with TLD-specific configuration.
   * Constraints: (None)
   
 * Date and Time
@@ -5202,20 +5225,36 @@ Data Elements
 | version | Version | 1 | read-only | String | The version of the extension supported by the server. |
 | url | URL | 1 | read-only | URL | The location of the extension specification. |
 
-Object: discoveryTld
+Object: discoveryObject
 
-Object Name: Discovery TLD Object
+Object Name: Discovery Provisionable Object
 
 Object Type: Component
 
-Description: Describes a TLD supported by the server, including the allowed registration periods and the supported DNSSEC parameters.
+Description: Describes a data object supported by the server, optionally with TLD-specific configuration for that data object.
 
 Reference: [This-ID]
 
 Data Elements
 | Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| name | Name | 1 | read-only | String | The TLD. |
+| id | ID | 1 | read-only | String | The identifier of the data object. |
+| tldConfigs | TLD Configurations | 0+ | read-only | Discovery TLD Config Object | The TLD-specific configuration of the data object, shared by all TLDs listed in each entry. |
+
+Object: discoveryTldConfig
+
+Object Name: Discovery TLD Config Object
+
+Object Type: Component
+
+Description: Describes the configuration shared by one or more TLDs for a data object.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| tlds | TLDs | 1+ | read-only | String | The TLDs to which this configuration applies. |
 | regPeriod | Registration Periods | 0+ | read-only | Period Object | The registration periods allowed for domain names in the TLD. |
 | dnssecAlg | DNSSEC Algorithms | 0+ | read-only | Integer | The DNSSEC algorithm numbers allowed for domain names in the TLD. |
 | dnssecDsDigestType | DNSSEC DS Digest Types | 0+ | read-only | Integer | The DS digest type numbers allowed for DS records of domain names in the TLD. |
@@ -5272,10 +5311,10 @@ Data Elements
 | ---------- | ---- | ----- | ---------- | --------- | ----------- |
 | versions | Versions | 1+ | read-only | Discovery Version Object | The versions of RPP supported by the server. |
 | environment | Environment | 1 | read-only | Discovery Environment Object | Information about the RPP server. |
-| tlds | TLDs | 1+ | read-only | Discovery TLD Object | The TLDs supported by the server. |
+| tlds | TLDs | 1+ | read-only | String | The TLDs supported by the server. |
 | extensions | Extensions | 0+ | read-only | Extension Object | The extensions supported by the server. |
 | profiles | Profiles | 0+ | read-only | String | The profiles supported by the server. |
-| objects | Objects | 1+ | read-only | String | The resource collections supported by the server. |
+| objects | Objects | 1+ | read-only | Discovery Provisionable Object | The data objects supported by the server, each optionally with TLD-specific configuration. |
 | datetime | Date and Time | 1 | read-only | Timestamp | The current date and time of the server. |
 | links | Links | 0+ | read-only | LabelledAggregation [String] | Links to documents related to the use of RPP with the server, labelled with a relation type registered in the IANA "Link Relation Types" registry. |
 | idnLgr | IDN LGRs | 0+ | read-only | Discovery IDN LGR Object | The Label Generation Rulesets supported by the server. |
@@ -5611,7 +5650,7 @@ A> TODO: write security considerations, if any
 {numbered="false"}
 ## draft-ietf-rpp-data-objects -02 - -03
 
-* added Discovery TLD Object to describe TLDs supported by the server, including registration periods and DNSSEC parameters #219
+* added Discovery TLD Config Object, shared by multiple TLDs #219
 
 {toc="exclude"}
 {numbered="false"}
