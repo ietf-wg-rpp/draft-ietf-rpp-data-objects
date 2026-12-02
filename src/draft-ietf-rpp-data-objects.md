@@ -2701,8 +2701,10 @@ The following data elements are defined for the Domain Name Data Object.
     * Label Constraints:
       * The supported roles are defined by server policy, but MUST include at least the following values: "registrant", "admin", "billing", or "tech". Other values MUST be registered in the RPP Domain Contact Role Values registry (#rpp-domain-contact-role-values-registry).
   * Description: A collection of other contact objects associated with the domain object.
-  * Constraints: 
-    * Each associated contact MAY correspond to a valid Contact Data Object known to the server before it can be associated with the domain.
+  * Constraints:
+    * Depending on server policy, an associated contact MUST either:
+      * correspond to a valid Contact Data Object already known to the server before it can be associated with the domain; or
+      * be a Contact Data Object known only to the client and not provisioned on the server.
     * Maximum number of associated contacts (per role) MAY be restricted by server policy.
     * Servers MAY restrict association of a Contact Data Object managed by a different sponsoring client.
 
