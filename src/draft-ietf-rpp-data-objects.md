@@ -2223,26 +2223,26 @@ The Service Notice Message Object is not linked to a specific object or process 
 
 * Name: Discovery Object Config
 * Identifier: discoveryObjectConfig
-* Description: Describes a data object supported by the server. It holds the configuration that applies to the data object in general, and optionally TLD-specific configurations for that data object. Object-specific definitions MAY extend it with additional general configuration elements.
+* Abstract: true
+* Description: Describes a data object supported by the server. It holds the configuration that applies to the data object in general, and optionally TLD-specific configurations for that data object.
 * Data Elements:
-  A> TODO: Add a description of the general configuration elements that apply to the data object in general, outside of TLD-specific configurations.
   * TLD Configurations
     * Identifier: tldConfigs
     * Cardinality: 0+
     * Mutability: read-only
-    * Data Type: Discovery Base TLD Config Object
+    * Data Type: Discovery TLD Config Object
     * Description: The TLD-specific configurations of the data object. Each configuration applies to all TLDs listed in it, so that TLDs with the same configuration share a single entry.
     * Constraints:
-      * Each value MUST extend the Discovery Base TLD Config Object and MUST be valid for the object type.
+      * Each value MUST extend the Discovery TLD Config Object and MUST be valid for the object type.
       * A TLD MUST NOT be listed in more than one TLD configuration of the same data object.
       * If a data object has no TLD configuration for a TLD, the general configuration of the data object applies for that TLD.
 
-### Base TLD Config Object
+### TLD Config Object
 
-* Name: Discovery Base TLD Config Object
-* Identifier: discoveryBaseTldConfig
+* Name: Discovery TLD Config Object
+* Identifier: discoveryTldConfig
 * Abstract: true
-* Description: Defines the base TLD-specific configuration. This MUST be extended by object-specific TLD configurations, which can override the general configuration of the data object.
+* Description: Defines the TLD-specific configuration. Any Extensions that add TLD-specific behavior MUST extend this object to add additional elements which override the general configuration of the data object.
 * Data Elements:
   * TLDs
     * Identifier: tlds
@@ -2254,55 +2254,167 @@ The Service Notice Message Object is not linked to a specific object or process 
       * Each value MUST be a valid TLD as defined in the IANA Root Zone Database.
       * Each value SHOULD also be listed in the `tlds` data element of the Discovery Data Object.
 
-### Domain Name TLD Config Object
+### Domain Name Config Object
 
-* Name: Discovery Domain Name TLD Config Object
-* Extends: Discovery Base TLD Config Object
-* Identifier: discoveryDomainNameTldConfig
-* Description: Describes the configuration shared by one or more top-level domains (TLDs) for a data object, including the allowed registration periods and the supported DNSSEC parameters.
+* Name: Discovery Domain Name Config Object
+* Identifier: discoveryDomainNameConfig
+* Extends:  Discovery Object Config
+* Description: Describes the common configuration for a the Domain Name Data Object.
 * Data Elements:
   * Registration Periods
     * Identifier: regPeriod
     * Cardinality: 0+
     * Mutability: read-only
     * Data Type: Period Object
-    * Description: The registration periods allowed for domain names in the TLD.
+    * Description: The registration periods allowed.
     * Constraints: (None)
-  * DNSSEC Algorithms
-    * Identifier: dnssecAlg
-    * Cardinality: 0+
-    * Mutability: read-only
-    * Data Type: Integer
-    * Description: The DNSSEC algorithm numbers allowed for domain names in the TLD, as listed in the IANA "Domain Name System Security (DNSSEC) Algorithm Numbers" registry.
-    * Constraints: (None)
-  * DNSSEC DS Digest Types
-    * Identifier: dnssecDsDigestType
-    * Cardinality: 0+
-    * Mutability: read-only
-    * Data Type: Integer
-    * Description: The DS digest type numbers allowed for DS records of domain names in the TLD, as listed in the IANA "Delegation Signer (DS) Resource Record (RR) Type Digest Algorithms" registry.
-    * Constraints: The element is only applicable if the value of `dnssecType` is `ds` or `both`.
-  * DNSSEC Interface Type
-    * Identifier: dnssecType
-    * Cardinality: 0-1
-    * Mutability: read-only
-    * Data Type: String
-    * Description: The DNSSEC interface supported for the TLD.
-    * Constraints: The value MUST be one of `dnskey`, `ds` or `both`. The value `dnskey` indicates that DNSKEY records are supported, `ds` that DS records are supported, and `both` that both DS and DNSKEY records are supported.
   * Nameserver Interface Type
     * Identifier: nameserverType
     * Cardinality: 1
     * Mutability: read-only
     * Data Type: String
     * Description: The nameserver interface supported for the TLD.
-    * Constraints: The value MUST be one of `host`, `ns`. The value `host` indicates that Host Object references are supported, `ns` that NS records are supported.
+    * Constraints:
+      * The value MUST be one of `host`, `ns`.
+      * The server MUST NOT allow mixed usage of `host` and `ns`.
   * Transfer Direction
     * Identifier: transferDirection
-    * Cardinality: 0-1
+    * Cardinality: 1
     * Mutability: read-only
     * Data Type: String
     * Description: The transfer direction supported for the TLD.
-    * Constraints: The value MUST be one of `push`, `pull`, or `both`. The value `pull` indicates that inbound transfers are supported, `push` that outbound transfers are supported, and `both` that both inbound and outbound transfers are supported.
+    * Constraints:
+      * The value MUST be one of `push`, `pull`, or `both`.
+  * Max Contacts
+    * Identifier: maxContacts
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The maximum number of contacts allowed.
+  * Max Hosts
+    * Identifier: maxHosts
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The maximum number of hosts allowed.
+    * Constraints:
+      * This applies to the maximum number of hosts that can be configured for the server using Nameserver objects or NS records.
+  * DNSSEC Interface Type
+    * Identifier: dnssecType
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: String
+    * Description: The DNSSEC interface supported for the TLD.
+    * Constraints:
+      * The value MUST be one of `dnskey`, `ds`, `both` or `none`.
+  * DNSSEC Algorithms
+    * Identifier: dnssecAlg
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The DNSSEC algorithm numbers allowed, as listed in the IANA "Domain Name System Security (DNSSEC) Algorithm Numbers" registry.
+    * Constraints:
+      * MUST not be empty when the `DNSSEC Interface Type` is set to `ds`, `dnskey` or `both`.
+  * DNSSEC DS Digest Types
+    * Identifier: dnssecDsDigestType
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The DS digest type numbers allowed for DS records, as listed in the IANA "Delegation Signer (DS) Resource Record (RR) Type Digest Algorithms" registry.
+    * Constraints:
+      * MUST not be empty when the `DNSSEC Interface Type` is set to `ds` or `both`.
+  * DNSSEC DNSKEY Flags
+    * Identifier: dnssecDnskeyFlags
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The DNSKEY flag values allowed for DNSKEY records.
+    * Constraints:
+      * MUST not be empty when the `DNSSEC Interface Type` is set to `dnskey` or `both`.
+  * DNSSEC DNSKEY Protocols
+    * Identifier: dnssecDnskeyProtocols
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The DNSKEY protocol values allowed for DNSKEY records.
+    * Constraints:
+      * MUST not be empty when the `DNSSEC Interface Type` is set to `dnskey` or `both`.
+
+### Host Config Object
+
+* Name: Discovery Host Config Object
+* Identifier: discoveryHostConfig
+* Extends:  Discovery Object Config
+* Description: Describes the common configuration for the Host Data Object
+
+* Data Elements:
+  * DNS Record Types
+    * Identifier: dnsRecordTypes
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The DNS resource record types allowed in the `dns` data element of a Host Data Object.
+    * Constraints:
+      * Each value MUST be a resource record type number assigned in the IANA "Resource Record (RR) TYPEs" registry.
+  * Maximum DNS Records
+    * Identifier: maxDnsRecords
+    * Cardinality: 0-1
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The maximum total number of DNS resource records allowed per Host Data Object.
+    * Constraints:
+      * The value MUST be greater than or equal to zero. Zero indicates that no DNS resource records are allowed.
+  * External Hosts Allowed
+    * Identifier: externalHostsAllowed
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Boolean
+    * Description: Whether hosts outside the namespaces for which the server is authoritative can be provisioned.
+    * Constraints:
+      * A value of `false` indicates that the server MUST reject creation of an external host.
+  * Glue Policy
+    * Identifier: gluePolicy
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: String
+    * Description: The policy for providing A and AAAA glue records when provisioning a host.
+    * Constraints:
+      * The value MUST be one of `requiredForInternal`, `optional`, or `prohibited`.
+      * `requiredForInternal` indicates that at least one A or AAAA record is required for an internal host; records for external hosts are optional.
+      * `optional` indicates that the server imposes no additional requirement to provide glue records.
+      * `prohibited` indicates that A and AAAA records MUST NOT be provided.
+
+### Contact Config Object
+
+* Name: Discovery Contact Config Object
+* Identifier: discoveryContactConfig
+* Extends:  Discovery Object Config
+* Description: Describes the common configuration for the Contact Data Object.
+
+* Data Elements:
+  * Contact Kinds
+    * Identifier: contactKinds
+    * Cardinality: 1+
+    * Mutability: read-only
+    * Data Type: String
+    * Description: The allowed values of the JSContact Card `kind` member.
+    * Constraints:
+      * Each value MUST be `individual` or `org`, and values MUST be unique.
+      * A Card without a `kind` member is treated as `individual` and MUST NOT be accepted if `individual` is not allowed.
+  * Maximum Addresses
+    * Identifier: maxAddresses
+    * Cardinality: 0-1
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The maximum number of entries in the Card `addresses` map.
+    * Constraints: ((None))
+  * Maximum Localizations
+    * Identifier: maxLocalizations
+    * Cardinality: 0-1
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The maximum number of language-tagged entries in the Card `localizations` map.
+    * Constraints: (None)
 
 ### IDN LGR Object
 
@@ -5246,15 +5358,15 @@ Reference: [This-ID]
 Data Elements
 | Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| tldConfigs | TLD Configurations | 0+ | read-only | Discovery Base TLD Config Object | The TLD-specific configurations of the data object, each shared by all TLDs listed in it. |
+| tldConfigs | TLD Configurations | 0+ | read-only | Discovery TLD Config Object | The TLD-specific configurations of the data object, each shared by all TLDs listed in it. |
 
-Object: discoveryBaseTldConfig
+Object: discoveryTldConfig
 
-Object Name: Discovery Base TLD Config Object
+Object Name: Discovery TLD Config Object
 
 Object Type: Component
 
-Description: Defines the base TLD-specific configuration. This MUST be extended by object-specific TLD configurations, which can override the general configuration of the data object.
+Description: Defines the TLD-specific configuration. Extensions can extend it to add elements that override the general configuration of the data object.
 
 Reference: [This-ID]
 
@@ -5263,27 +5375,70 @@ Data Elements
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
 | tlds | TLDs | 1+ | read-only | String | The TLDs to which this configuration applies. |
 
-Object: discoveryDomainNameTldConfig
+Object: discoveryDomainNameConfig
 
-Object Name: Discovery Domain Name TLD Config Object
+Object Name: Discovery Domain Name Config Object
 
 Object Type: Component
-  
-Extends: Discovery Base TLD Config Object
 
-Description: Describes the configuration shared by one or more TLDs for a data object.
+Extends: discoveryObjectConfig
+
+Description: Describes the common configuration for the Domain Name Data Object.
 
 Reference: [This-ID]
 
 Data Elements
 | Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| regPeriod | Registration Periods | 0+ | read-only | Period Object | The registration periods allowed for domain names in the TLD. |
-| dnssecAlg | DNSSEC Algorithms | 0+ | read-only | Integer | The DNSSEC algorithm numbers allowed for domain names in the TLD. |
-| dnssecDsDigestType | DNSSEC DS Digest Types | 0+ | read-only | Integer | The DS digest type numbers allowed for DS records of domain names in the TLD. |
-| dnssecType | DNSSEC Interface Type | 0-1 | read-only | String | The DNSSEC interface supported: `dnskey`, `ds` or `both`. |
+| regPeriod | Registration Periods | 0+ | read-only | Period Object | The registration periods allowed. |
 | nameserverType | Nameserver Interface Type | 1 | read-only | String | The nameserver interface supported: `host` or `ns`. |
-| transferDirection | Transfer Direction | 0-1 | read-only | String | The transfer direction supported for the TLD. The value MUST be one of `push`, `pull`, or `both`. |
+| transferDirection | Transfer Direction | 1 | read-only | String | The transfer direction supported: `push`, `pull`, or `both`. |
+| maxContacts | Max Contacts | 1 | read-only | Integer | The maximum number of contacts allowed. |
+| maxHosts | Max Hosts | 1 | read-only | Integer | The maximum number of hosts allowed. |
+| dnssecType | DNSSEC Interface Type | 1 | read-only | String | The DNSSEC interface supported: `dnskey`, `ds`, `both`, or `none`. |
+| dnssecAlg | DNSSEC Algorithms | 0+ | read-only | Integer | The DNSSEC algorithm numbers allowed. |
+| dnssecDsDigestType | DNSSEC DS Digest Types | 0+ | read-only | Integer | The DS digest type numbers allowed for DS records. |
+| dnssecDnskeyFlags | DNSSEC DNSKEY Flags | 0+ | read-only | Integer | The DNSKEY flag values allowed for DNSKEY records. |
+| dnssecDnskeyProtocols | DNSSEC DNSKEY Protocols | 0+ | read-only | Integer | The DNSKEY protocol values allowed for DNSKEY records. |
+
+Object: discoveryHostConfig
+
+Object Name: Discovery Host Config Object
+
+Object Type: Component
+
+Extends: discoveryObjectConfig
+
+Description: Describes the common configuration for the Host Data Object.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| dnsRecordTypes | DNS Record Types | 0+ | read-only | Integer | The DNS resource record types allowed in the host DNS data. |
+| maxDnsRecords | Maximum DNS Records | 0-1 | read-only | Integer | The maximum total number of DNS resource records allowed per host. |
+| externalHostsAllowed | External Hosts Allowed | 1 | read-only | Boolean | Whether hosts outside the server's authoritative namespaces can be provisioned. |
+| gluePolicy | Glue Policy | 1 | read-only | String | The policy for providing A and AAAA glue records. |
+
+Object: discoveryContactConfig
+
+Object Name: Discovery Contact Config Object
+
+Object Type: Component
+
+Extends: discoveryObjectConfig
+
+Description: Describes the common configuration for the Contact Data Object.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| contactKinds | Contact Kinds | 1+ | read-only | String | The allowed values of the JSContact Card kind member. |
+| maxAddresses | Maximum Addresses | 0-1 | read-only | Integer | The maximum number of entries in the Card addresses map. |
+| maxLocalizations | Maximum Localizations | 0-1 | read-only | Integer | The maximum number of language-tagged localized representations in the Card. |
 
 Object: discoveryIdnLgr
 
@@ -5339,7 +5494,7 @@ Data Elements
 | profiles | Profiles | 0+ | read-only | String | The profiles supported by the server. |
 | objects | Objects | 1+ | read-only | DictionaryAggregation[Discovery Object Config] | The data objects supported by the server, each with its general configuration and optional TLD-specific configurations. |
 | datetime | Date and Time | 1 | read-only | Timestamp | The current date and time of the server. |
-| links | Links | 0+ | read-only | LabelledAggregation [String] | Links to documents related to the use of RPP with the server, labelled with a relation type registered in the IANA "Link Relation Types" registry. |
+| links | Links | 0+ | read-only | LabelledAggregation[String] | Links to documents related to the use of RPP with the server, such as policies and terms, labelled with a relation type. |
 | idnLgr | IDN LGRs | 0+ | read-only | Discovery IDN LGR Object | The Label Generation Rulesets supported by the server. |
 | notices | Notices | 0+ | read-only | Discovery Notice Object | Notices from the server operator. |
 
@@ -5673,6 +5828,7 @@ A> TODO: write security considerations, if any
 {numbered="false"}
 ## draft-ietf-rpp-data-objects -02 - -03
 
+* synchronized discovery object IANA registrations with the current definitions
 * added Discovery TLD Config Object, shared by multiple TLDs #219
 
 {toc="exclude"}
