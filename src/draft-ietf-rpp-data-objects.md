@@ -206,6 +206,7 @@ The Direct Access flag is applicable only to a data element whose Data Type is a
 * Visibility: An optional attribute indicating whether the data element is included in operation output by default. It MUST be one of the following:
   * default: The element is included in the output of any operation returning the containing object, subject to authorisation and server policy. This value applies when the attribute is absent.
   * onDemand: The element is included in the output only when the client explicitly requests it using the Include Elements parameter (see (#include-elements)), subject to authorisation and server policy.
+* Default: An optional attribute giving the value that applies when an optional data element is absent. It MUST NOT be given for a required data element. The value is written as one or more literals, each enclosed in backticks and separated by commas, for example `` `pull` `` or `` `individual`, `org` ``. More than one literal is allowed only when the upper bound of the cardinality is greater than one. When the attribute is absent, no default applies.
 
 The Visibility attribute affects operation output only. It does not affect whether a client can provide the element as input.
 
@@ -2219,30 +2220,48 @@ The Service Notice Message Object is not linked to a specific object or process 
       * For standard extensions, the value MUST be the URL of the extension in the IANA registry.
       * For private extensions, the value MUST be the URL of the extension specification. The domain name used in the URL MUST resolve and the URL MUST be accessible to the client.
 
+### Objects Object
+
+* Name: Discovery Objects Object
+* Identifier: discoveryObjects
+* Description: Lists the data objects supported by the server, each with its configuration. Each data element corresponds to one Data Object and has the identifier of that Data Object. The server supports a Data Object if and only if its data element is present. At least one data element MUST be present. An extension that defines a new Data Object adds a data element for it to this object.
+* Data Elements:
+  * Domain Name
+    * Identifier: domainName
+    * Cardinality: 0-1
+    * Mutability: read-only
+    * Data Type: Discovery Domain Name Config Object
+    * Description: The configuration of the Domain Name Data Object.
+    * Constraints: (None)
+  * Host
+    * Identifier: host
+    * Cardinality: 0-1
+    * Mutability: read-only
+    * Data Type: Discovery Host Config Object
+    * Description: The configuration of the Host Data Object.
+    * Constraints: (None)
+  * Contact
+    * Identifier: contact
+    * Cardinality: 0-1
+    * Mutability: read-only
+    * Data Type: Discovery Contact Config Object
+    * Description: The configuration of the Contact Data Object.
+    * Constraints: (None)
+
 ### Object Config
 
 * Name: Discovery Object Config
 * Identifier: discoveryObjectConfig
 * Abstract: true
-* Description: Describes a data object supported by the server. It holds the configuration that applies to the data object in general, and optionally TLD-specific configurations for that data object.
-* Data Elements:
-  * TLD Configurations
-    * Identifier: tldConfigs
-    * Cardinality: 0+
-    * Mutability: read-only
-    * Data Type: Discovery TLD Config Object
-    * Description: The TLD-specific configurations of the data object. Each configuration applies to all TLDs listed in it, so that TLDs with the same configuration share a single entry.
-    * Constraints:
-      * Each value MUST extend the Discovery TLD Config Object and MUST be valid for the object type.
-      * A TLD MUST NOT be listed in more than one TLD configuration of the same data object.
-      * If a data object has no TLD configuration for a TLD, the general configuration of the data object applies for that TLD.
+* Description: The common base of the configuration objects of all Data Objects. Each Data Object defines a configuration object that extends it and holds the general configuration of the Data Object and its TLD-specific configurations. An extension that adds configuration for a Data Object adds data elements to the Config Values Object of that Data Object, so that they are available in both the general and the TLD-specific configuration.
+* Data Elements: (None)
 
 ### TLD Config Object
 
 * Name: Discovery TLD Config Object
 * Identifier: discoveryTldConfig
 * Abstract: true
-* Description: Defines the TLD-specific configuration. Any Extensions that add TLD-specific behavior MUST extend this object to add additional elements which override the general configuration of the data object.
+* Description: The common base of the TLD-specific configurations of all Data Objects. Each Data Object defines a TLD configuration object that extends it and holds the configuration values that apply to the listed TLDs. For each data element of a Config Values Object, the value that applies for a TLD is the value in the TLD configuration that lists the TLD, if the data element is present there. Otherwise, the value in the general configuration of the Data Object applies, if the data element is present there. Otherwise, the Default of the data element applies.
 * Data Elements:
   * TLDs
     * Identifier: tlds
@@ -2253,13 +2272,50 @@ The Service Notice Message Object is not linked to a specific object or process 
     * Constraints:
       * Each value MUST be a valid TLD as defined in the IANA Root Zone Database.
       * Each value SHOULD also be listed in the `tlds` data element of the Discovery Data Object.
+      * A TLD MUST NOT be listed in more than one TLD configuration of the same Data Object.
 
 ### Domain Name Config Object
 
 * Name: Discovery Domain Name Config Object
 * Identifier: discoveryDomainNameConfig
-* Extends:  Discovery Object Config
-* Description: Describes the common configuration for a the Domain Name Data Object.
+* Extends: Discovery Object Config
+* Description: Describes the configuration of the Domain Name Data Object.
+* Data Elements:
+  * Values
+    * Identifier: values
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Discovery Domain Name Config Values Object
+    * Description: The general configuration values of the Domain Name Data Object.
+    * Constraints: (None)
+  * TLD Configurations
+    * Identifier: tldConfigs
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Discovery Domain Name TLD Config Object
+    * Description: The TLD-specific configurations of the Domain Name Data Object. Each configuration applies to all TLDs listed in it, so that TLDs with the same configuration share a single entry.
+    * Constraints: (None)
+
+### Domain Name TLD Config Object
+
+* Name: Discovery Domain Name TLD Config Object
+* Identifier: discoveryDomainNameTldConfig
+* Extends: Discovery TLD Config Object
+* Description: Describes a configuration of the Domain Name Data Object that applies to the listed TLDs.
+* Data Elements:
+  * Values
+    * Identifier: values
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Discovery Domain Name Config Values Object
+    * Description: The configuration values that apply to the listed TLDs.
+    * Constraints: (None)
+
+### Domain Name Config Values Object
+
+* Name: Discovery Domain Name Config Values Object
+* Identifier: discoveryDomainNameConfigValues
+* Description: The configuration values of the Domain Name Data Object, used in both its general and its TLD-specific configurations.
 * Data Elements:
   * Registration Periods
     * Identifier: regPeriod
@@ -2270,40 +2326,46 @@ The Service Notice Message Object is not linked to a specific object or process 
     * Constraints: (None)
   * Nameserver Interface Type
     * Identifier: nameserverType
-    * Cardinality: 1
+    * Cardinality: 0-1
     * Mutability: read-only
     * Data Type: String
+    * Default: `host`
     * Description: The nameserver interface supported for the TLD.
     * Constraints:
       * The value MUST be one of `host`, `ns`.
       * The server MUST NOT allow mixed usage of `host` and `ns`.
   * Transfer Direction
     * Identifier: transferDirection
-    * Cardinality: 1
+    * Cardinality: 0-1
     * Mutability: read-only
     * Data Type: String
+    * Default: `pull`
     * Description: The transfer direction supported for the TLD.
     * Constraints:
       * The value MUST be one of `push`, `pull`, or `both`.
   * Max Contacts
     * Identifier: maxContacts
-    * Cardinality: 1
+    * Cardinality: 0-1
     * Mutability: read-only
     * Data Type: Integer
+    * Default: `3`
     * Description: The maximum number of contacts allowed.
+    * Constraints: (None)
   * Max Hosts
     * Identifier: maxHosts
-    * Cardinality: 1
+    * Cardinality: 0-1
     * Mutability: read-only
     * Data Type: Integer
+    * Default: `13`
     * Description: The maximum number of hosts allowed.
     * Constraints:
       * This applies to the maximum number of hosts that can be configured for the server using Nameserver objects or NS records.
   * DNSSEC Interface Type
     * Identifier: dnssecType
-    * Cardinality: 1
+    * Cardinality: 0-1
     * Mutability: read-only
     * Data Type: String
+    * Default: `ds`
     * Description: The DNSSEC interface supported for the TLD.
     * Constraints:
       * The value MUST be one of `dnskey`, `ds`, `both` or `none`.
@@ -2344,9 +2406,44 @@ The Service Notice Message Object is not linked to a specific object or process 
 
 * Name: Discovery Host Config Object
 * Identifier: discoveryHostConfig
-* Extends:  Discovery Object Config
-* Description: Describes the common configuration for the Host Data Object
+* Extends: Discovery Object Config
+* Description: Describes the configuration of the Host Data Object.
+* Data Elements:
+  * Values
+    * Identifier: values
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Discovery Host Config Values Object
+    * Description: The general configuration values of the Host Data Object.
+    * Constraints: (None)
+  * TLD Configurations
+    * Identifier: tldConfigs
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Discovery Host TLD Config Object
+    * Description: The TLD-specific configurations of the Host Data Object. Each configuration applies to all TLDs listed in it, so that TLDs with the same configuration share a single entry.
+    * Constraints: (None)
 
+### Host TLD Config Object
+
+* Name: Discovery Host TLD Config Object
+* Identifier: discoveryHostTldConfig
+* Extends: Discovery TLD Config Object
+* Description: Describes a configuration of the Host Data Object that applies to the listed TLDs.
+* Data Elements:
+  * Values
+    * Identifier: values
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Discovery Host Config Values Object
+    * Description: The configuration values that apply to the listed TLDs.
+    * Constraints: (None)
+
+### Host Config Values Object
+
+* Name: Discovery Host Config Values Object
+* Identifier: discoveryHostConfigValues
+* Description: The configuration values of the Host Data Object, used in both its general and its TLD-specific configurations.
 * Data Elements:
   * DNS Record Types
     * Identifier: dnsRecordTypes
@@ -2366,17 +2463,19 @@ The Service Notice Message Object is not linked to a specific object or process 
       * The value MUST be greater than or equal to zero. Zero indicates that no DNS resource records are allowed.
   * External Hosts Allowed
     * Identifier: externalHostsAllowed
-    * Cardinality: 1
+    * Cardinality: 0-1
     * Mutability: read-only
     * Data Type: Boolean
+    * Default: `false`
     * Description: Whether hosts outside the namespaces for which the server is authoritative can be provisioned.
     * Constraints:
       * A value of `false` indicates that the server MUST reject creation of an external host.
   * Glue Policy
     * Identifier: gluePolicy
-    * Cardinality: 1
+    * Cardinality: 0-1
     * Mutability: read-only
     * Data Type: String
+    * Default: `requiredForInternal`
     * Description: The policy for providing A and AAAA glue records when provisioning a host.
     * Constraints:
       * The value MUST be one of `requiredForInternal`, `optional`, or `prohibited`.
@@ -2388,15 +2487,51 @@ The Service Notice Message Object is not linked to a specific object or process 
 
 * Name: Discovery Contact Config Object
 * Identifier: discoveryContactConfig
-* Extends:  Discovery Object Config
-* Description: Describes the common configuration for the Contact Data Object.
+* Extends: Discovery Object Config
+* Description: Describes the configuration of the Contact Data Object.
+* Data Elements:
+  * Values
+    * Identifier: values
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Discovery Contact Config Values Object
+    * Description: The general configuration values of the Contact Data Object.
+    * Constraints: (None)
+  * TLD Configurations
+    * Identifier: tldConfigs
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: Discovery Contact TLD Config Object
+    * Description: The TLD-specific configurations of the Contact Data Object. Each configuration applies to all TLDs listed in it, so that TLDs with the same configuration share a single entry.
+    * Constraints: (None)
 
+### Contact TLD Config Object
+
+* Name: Discovery Contact TLD Config Object
+* Identifier: discoveryContactTldConfig
+* Extends: Discovery TLD Config Object
+* Description: Describes a configuration of the Contact Data Object that applies to the listed TLDs.
+* Data Elements:
+  * Values
+    * Identifier: values
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: Discovery Contact Config Values Object
+    * Description: The configuration values that apply to the listed TLDs.
+    * Constraints: (None)
+
+### Contact Config Values Object
+
+* Name: Discovery Contact Config Values Object
+* Identifier: discoveryContactConfigValues
+* Description: The configuration values of the Contact Data Object, used in both its general and its TLD-specific configurations.
 * Data Elements:
   * Contact Kinds
     * Identifier: contactKinds
-    * Cardinality: 1+
+    * Cardinality: 0+
     * Mutability: read-only
     * Data Type: String
+    * Default: `individual`, `org`
     * Description: The allowed values of the JSContact Card `kind` member.
     * Constraints:
       * Each value MUST be `individual` or `org`, and values MUST be unique.
@@ -2407,7 +2542,7 @@ The Service Notice Message Object is not linked to a specific object or process 
     * Mutability: read-only
     * Data Type: Integer
     * Description: The maximum number of entries in the Card `addresses` map.
-    * Constraints: ((None))
+    * Constraints: (None)
   * Maximum Localizations
     * Identifier: maxLocalizations
     * Cardinality: 0-1
@@ -3894,11 +4029,9 @@ The following data elements are defined for the Discovery Data Object.
 
 * Objects
   * Identifier: objects
-  * Cardinality: 1+
+  * Cardinality: 1
   * Mutability: read-only
-  * Data Type: DictionaryAggregation[Discovery Object Config]
-    * Label Description: The object type of the data object.
-    * Label Constraints: The value MUST be a valid object type, for example "domainName", "host" or "contact".
+  * Data Type: Discovery Objects Object
   * Description: The data objects supported by the server, each with its general configuration and optional TLD-specific configurations.
   * Constraints: (None)
 
@@ -5345,20 +5478,34 @@ Data Elements
 | version | Version | 1 | read-only | String | The version of the extension supported by the server. |
 | url | URL | 1 | read-only | URL | The location of the extension specification. |
 
-Object: discoveryObjectConfig
+Object: discoveryObjects
 
-Object Name: Discovery Object Config
+Object Name: Discovery Objects Object
 
 Object Type: Component
 
-Description: Describes a data object supported by the server, with its general configuration and optional TLD-specific configurations.
+Description: Lists the data objects supported by the server, each with its configuration.
 
 Reference: [This-ID]
 
 Data Elements
 | Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| tldConfigs | TLD Configurations | 0+ | read-only | Discovery TLD Config Object | The TLD-specific configurations of the data object, each shared by all TLDs listed in it. |
+| domainName | Domain Name | 0-1 | read-only | Discovery Domain Name Config Object | The configuration of the Domain Name Data Object. |
+| host | Host | 0-1 | read-only | Discovery Host Config Object | The configuration of the Host Data Object. |
+| contact | Contact | 0-1 | read-only | Discovery Contact Config Object | The configuration of the Contact Data Object. |
+
+Object: discoveryObjectConfig
+
+Object Name: Discovery Object Config
+
+Object Type: Component
+
+Description: The common base of the configuration objects of all Data Objects.
+
+Reference: [This-ID]
+
+Data Elements: (None)
 
 Object: discoveryTldConfig
 
@@ -5366,7 +5513,7 @@ Object Name: Discovery TLD Config Object
 
 Object Type: Component
 
-Description: Defines the TLD-specific configuration. Extensions can extend it to add elements that override the general configuration of the data object.
+Description: The common base of the TLD-specific configurations of all Data Objects.
 
 Reference: [This-ID]
 
@@ -5383,7 +5530,40 @@ Object Type: Component
 
 Extends: discoveryObjectConfig
 
-Description: Describes the common configuration for the Domain Name Data Object.
+Description: Describes the configuration of the Domain Name Data Object.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| values | Values | 1 | read-only | Discovery Domain Name Config Values Object | The general configuration values of the Domain Name Data Object. |
+| tldConfigs | TLD Configurations | 0+ | read-only | Discovery Domain Name TLD Config Object | The TLD-specific configurations of the Domain Name Data Object, each shared by all TLDs listed in it. |
+
+Object: discoveryDomainNameTldConfig
+
+Object Name: Discovery Domain Name TLD Config Object
+
+Object Type: Component
+
+Extends: discoveryTldConfig
+
+Description: Describes a configuration of the Domain Name Data Object that applies to the listed TLDs.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| values | Values | 1 | read-only | Discovery Domain Name Config Values Object | The configuration values that apply to the listed TLDs. |
+
+Object: discoveryDomainNameConfigValues
+
+Object Name: Discovery Domain Name Config Values Object
+
+Object Type: Component
+
+Description: The configuration values of the Domain Name Data Object, used in both its general and its TLD-specific configurations.
 
 Reference: [This-ID]
 
@@ -5391,11 +5571,11 @@ Data Elements
 | Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
 | regPeriod | Registration Periods | 0+ | read-only | Period Object | The registration periods allowed. |
-| nameserverType | Nameserver Interface Type | 1 | read-only | String | The nameserver interface supported: `host` or `ns`. |
-| transferDirection | Transfer Direction | 1 | read-only | String | The transfer direction supported: `push`, `pull`, or `both`. |
-| maxContacts | Max Contacts | 1 | read-only | Integer | The maximum number of contacts allowed. |
-| maxHosts | Max Hosts | 1 | read-only | Integer | The maximum number of hosts allowed. |
-| dnssecType | DNSSEC Interface Type | 1 | read-only | String | The DNSSEC interface supported: `dnskey`, `ds`, `both`, or `none`. |
+| nameserverType | Nameserver Interface Type | 0-1 | read-only | String | The nameserver interface supported: `host` or `ns`. |
+| transferDirection | Transfer Direction | 0-1 | read-only | String | The transfer direction supported: `push`, `pull`, or `both`. |
+| maxContacts | Max Contacts | 0-1 | read-only | Integer | The maximum number of contacts allowed. |
+| maxHosts | Max Hosts | 0-1 | read-only | Integer | The maximum number of hosts allowed. |
+| dnssecType | DNSSEC Interface Type | 0-1 | read-only | String | The DNSSEC interface supported: `dnskey`, `ds`, `both`, or `none`. |
 | dnssecAlg | DNSSEC Algorithms | 0+ | read-only | Integer | The DNSSEC algorithm numbers allowed. |
 | dnssecDsDigestType | DNSSEC DS Digest Types | 0+ | read-only | Integer | The DS digest type numbers allowed for DS records. |
 | dnssecDnskeyFlags | DNSSEC DNSKEY Flags | 0+ | read-only | Integer | The DNSKEY flag values allowed for DNSKEY records. |
@@ -5409,7 +5589,40 @@ Object Type: Component
 
 Extends: discoveryObjectConfig
 
-Description: Describes the common configuration for the Host Data Object.
+Description: Describes the configuration of the Host Data Object.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| values | Values | 1 | read-only | Discovery Host Config Values Object | The general configuration values of the Host Data Object. |
+| tldConfigs | TLD Configurations | 0+ | read-only | Discovery Host TLD Config Object | The TLD-specific configurations of the Host Data Object, each shared by all TLDs listed in it. |
+
+Object: discoveryHostTldConfig
+
+Object Name: Discovery Host TLD Config Object
+
+Object Type: Component
+
+Extends: discoveryTldConfig
+
+Description: Describes a configuration of the Host Data Object that applies to the listed TLDs.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| values | Values | 1 | read-only | Discovery Host Config Values Object | The configuration values that apply to the listed TLDs. |
+
+Object: discoveryHostConfigValues
+
+Object Name: Discovery Host Config Values Object
+
+Object Type: Component
+
+Description: The configuration values of the Host Data Object, used in both its general and its TLD-specific configurations.
 
 Reference: [This-ID]
 
@@ -5418,8 +5631,8 @@ Data Elements
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
 | dnsRecordTypes | DNS Record Types | 0+ | read-only | Integer | The DNS resource record types allowed in the host DNS data. |
 | maxDnsRecords | Maximum DNS Records | 0-1 | read-only | Integer | The maximum total number of DNS resource records allowed per host. |
-| externalHostsAllowed | External Hosts Allowed | 1 | read-only | Boolean | Whether hosts outside the server's authoritative namespaces can be provisioned. |
-| gluePolicy | Glue Policy | 1 | read-only | String | The policy for providing A and AAAA glue records. |
+| externalHostsAllowed | External Hosts Allowed | 0-1 | read-only | Boolean | Whether hosts outside the server's authoritative namespaces can be provisioned. |
+| gluePolicy | Glue Policy | 0-1 | read-only | String | The policy for providing A and AAAA glue records. |
 
 Object: discoveryContactConfig
 
@@ -5429,14 +5642,47 @@ Object Type: Component
 
 Extends: discoveryObjectConfig
 
-Description: Describes the common configuration for the Contact Data Object.
+Description: Describes the configuration of the Contact Data Object.
 
 Reference: [This-ID]
 
 Data Elements
 | Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| contactKinds | Contact Kinds | 1+ | read-only | String | The allowed values of the JSContact Card kind member. |
+| values | Values | 1 | read-only | Discovery Contact Config Values Object | The general configuration values of the Contact Data Object. |
+| tldConfigs | TLD Configurations | 0+ | read-only | Discovery Contact TLD Config Object | The TLD-specific configurations of the Contact Data Object, each shared by all TLDs listed in it. |
+
+Object: discoveryContactTldConfig
+
+Object Name: Discovery Contact TLD Config Object
+
+Object Type: Component
+
+Extends: discoveryTldConfig
+
+Description: Describes a configuration of the Contact Data Object that applies to the listed TLDs.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| values | Values | 1 | read-only | Discovery Contact Config Values Object | The configuration values that apply to the listed TLDs. |
+
+Object: discoveryContactConfigValues
+
+Object Name: Discovery Contact Config Values Object
+
+Object Type: Component
+
+Description: The configuration values of the Contact Data Object, used in both its general and its TLD-specific configurations.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| contactKinds | Contact Kinds | 0+ | read-only | String | The allowed values of the JSContact Card kind member. |
 | maxAddresses | Maximum Addresses | 0-1 | read-only | Integer | The maximum number of entries in the Card addresses map. |
 | maxLocalizations | Maximum Localizations | 0-1 | read-only | Integer | The maximum number of language-tagged localized representations in the Card. |
 
@@ -5492,7 +5738,7 @@ Data Elements
 | tlds | TLDs | 1+ | read-only | String | The TLDs supported by the server. |
 | extensions | Extensions | 0+ | read-only | Extension Object | The extensions supported by the server. |
 | profiles | Profiles | 0+ | read-only | String | The profiles supported by the server. |
-| objects | Objects | 1+ | read-only | DictionaryAggregation[Discovery Object Config] | The data objects supported by the server, each with its general configuration and optional TLD-specific configurations. |
+| objects | Objects | 1 | read-only | Discovery Objects Object | The data objects supported by the server, each with its general configuration and optional TLD-specific configurations. |
 | datetime | Date and Time | 1 | read-only | Timestamp | The current date and time of the server. |
 | links | Links | 0+ | read-only | LabelledAggregation[String] | Links to documents related to the use of RPP with the server, such as policies and terms, labelled with a relation type. |
 | idnLgr | IDN LGRs | 0+ | read-only | Discovery IDN LGR Object | The Label Generation Rulesets supported by the server. |
@@ -5829,7 +6075,9 @@ A> TODO: write security considerations, if any
 ## draft-ietf-rpp-data-objects -02 - -03
 
 * synchronized discovery object IANA registrations with the current definitions
-* added Discovery TLD Config Object, shared by multiple TLDs #219
+* added Discovery Objects Object and per data object Config, TLD Config, and Config Values Objects, with TLD configurations shared by multiple TLDs #219
+* made discovery configuration values optional, with defaults #219
+* added Default data element attribute #219
 
 {toc="exclude"}
 {numbered="false"}
