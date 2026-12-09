@@ -1618,8 +1618,6 @@ Table: User Status Exclusions
       * The value MUST be a valid string representation of a resource record type as defined in [@!RFC1035] or other RFC describing the record type.
       * Allowed values MAY be constrained by server policies. For domain provisioning, the type would typically be constrained to the allowed parent-side entries.
       * Values MUST be converted to lowercase.
-      * In EPP Compatibility Profile ([@!RFC5732]), the following record types MUST be supported: `ns`, `a`, and `aaaa`.
-      * In EPP Compatibility Profile with DNSSEC Extension [@RFC5910], the following record types MUST additionally be supported: `ds` and `dnskey`.
   * RDATA
     * Identifier: rdata
     * Cardinality: 1
@@ -1629,23 +1627,6 @@ Table: User Status Exclusions
     * Constraints:
       * The fields within RDATA MUST match the expected structure for the given record type.
       * See (#rdata-structures) for required structures in the EPP Compatibility Profile.
-
-### RDATA Structures in EPP Profile {#rdata-structures}
-
-This section defines the RDATA field structures required for interoperability in the EPP Compatibility Profile.
-
-In EPP Compatibility Profile ([@!RFC5732]), the following RDATA structures MUST be supported:
-
-* For NS records ([@!RFC1035], Section 3.3.11): `nsdname` (the fully qualified domain name of the nameserver).
-* For A records ([@!RFC1035], Section 3.4.1): `address` (the IPv4 address in dotted-decimal notation).
-* For AAAA records ([@RFC3596], Section 2.2): `address` (the IPv6 address in text representation as defined in [@!RFC5952]).
-
-In EPP Compatibility Profile with DNSSEC Extension ([@RFC5910]), the following RDATA structures MUST additionally be supported:
-
-* For DS records ([@RFC4034], Section 5): `keyTag` (key tag value), `algorithm` (algorithm number), `digestType` (digest algorithm type), and `digest` (digest value).
-* For DNSKEY records ([@RFC4034], Section 2): `flags` (flags field value), `protocol` (protocol field value), `algorithm` (algorithm number), and `publicKey` (encoded public key value).
-
-A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data Interface, a DS record MAY optionally contain a nested keyData element used for server-side validation of the DS hash. The draft doesn't describe this pattern - a client submitting a DS record with accompanying DNSKEY for validation.
 
 ## DNS Operational Controls Object
 
@@ -1687,11 +1668,7 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
     * Mutability: read-write
     * Data Type: DNS Resource Record Object
     * Description: An array of DNS resource records associated with the provisioned object.
-    * Constraints:
-      * Allowed record types MAY be constrained by server policy.
-      * In EPP Compatibility Profile with DNSSEC Extension [@RFC5910], records of type DS and DNSKEY MUST be supported in addition to NS, A, and AAAA.
-      * A server MUST support either the DS or DNSKEY or both record types for DNSSEC provisioning.
-      * A server MUST NOT allow mixing of DS and DNSKEY record types within a single request or response, except during a transition period, during which the server MAY support both.
+    * Constraints: (None)
   * Controls
     * Identifier: controls
     * Cardinality: 0-1
@@ -2738,11 +2715,15 @@ A> TBC: IANA registry for contact role label?
   * Data Type: DNS Data Object
   * Description: DNS resource records and operational controls related to the domain name. This structure follows the unified DNS data model defined in [@I-D.simmen-rpp-dns-data], providing a single container for all DNS-related provisioning data including delegation, DNSSEC, and other record types.
   * Constraints:
-    * The type of the record entries MAY be constrained by the server policy. Typically the values would be limited to allowed parent-side resource record types.
-    * In EPP Compatibility Profile, a server MUST support NS, A, and AAAA record types for delegation, and with DNSSEC Extension [@RFC5910] a server MUST additionally support DS and/or DNSKEY record types. 
+    * The type of the record entries MAY be constrained by the server policy.
+    * A server MUST support either the DS or DNSKEY or both record types for DNSSEC provisioning, the server policy MAY further constrain which of these types are actually allowed.
+    * In EPP Compatibility Profile the following additional and stricter rules apply:
+      * A server MUST support the NS, A, and AAAA record types
+      * If DNSSEC Extension [@RFC5910] is in use, the server MUST additionally support DS and/or DNSKEY record types.
+      * A server MUST NOT allow mixing of DS and DNSKEY record types within a single request or response, except during a transition period, during which the server MAY support both.
     * The names of DNS entries MUST be the domain name itself or subordinate to the domain name and MUST NOT be below zone cut in case of present delegation.
-    * A server MAY forbid use of NS/A/AAAA record types if the server only supports host object model through Nameserver property defining those records. 
-    * MUST not be used when 1 or more nameservers are specified through the Nameserver element.
+    * A server MAY forbid use of NS/A/AAAA record types if the server only supports host object model through the `"Nameservers"` property.
+    * Using the `"dns"` property with NS records when 1 or more nameservers are specified through the Nameserver element is forbidden.
 
 * Subordinate Hosts
   * Identifier: subordinateHosts
