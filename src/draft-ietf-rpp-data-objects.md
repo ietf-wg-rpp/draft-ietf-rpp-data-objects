@@ -2887,6 +2887,7 @@ The following data elements are defined for the Domain Name Data Object.
   * Cardinality: 0+
   * Mutability: read-only
   * Data Type: Aggregation[Host Data Object]
+  * Direct Access: true
   * Description: A collection of subordinate host objects that exist under this domain.
   * Constraints: (None)
 
