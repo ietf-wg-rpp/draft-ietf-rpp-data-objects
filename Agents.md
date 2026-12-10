@@ -122,6 +122,8 @@ Each data element MUST include:
 - **Data Type**: Primitive type, Common Data Type, or Component Object reference
 - **Description**: Purpose and usage
 - **Constraints**: Validation rules (if any)
+- **Default** (optional, only on optional elements): value that applies when
+  the element is absent, as backticked literals separated by commas
 
 Example format:
 
@@ -614,8 +616,8 @@ blocks (diagrams) are not exported.
 
 **Data-element attributes** (normative-only): `[ELEM ATTR UNKNOWN]` (an
 attribute bullet not defined in Data Element Semantics), `[ELEM ATTR INVALID]`
-(Direct Access / Visibility value out of range, or Direct Access on a
-non-association Data Type).
+(Direct Access / Visibility value out of range, Direct Access on a
+non-association Data Type, or a malformed or misplaced Default).
 
 **Operation level** (always checked, even when the parent object is missing from
 IANA): `[OP MISSING IN IANA]`, `[OP MISSING IN NORMATIVE]`,
@@ -630,7 +632,8 @@ Data Elements, `PARAM` for Parameters): `[… MISSING IN IANA]`,
 `[… CARD MISMATCH]`, `[… TYPE MISMATCH]`, `[… DESC EMPTY]`; plus
 `[OP SECTION MISSING IN IANA]` when an IANA operation lacks an
 `Input Data Elements` or `Parameters` section, and the normative-only
-`[… ATTR NOT APPLICABLE]` (e.g. a Mutability on a parameter).
+`[… ATTR NOT APPLICABLE]` (e.g. a Mutability on a parameter) and
+`[… ATTR INVALID]` (an invalid Default).
 
 ### Operation definition requirements
 
