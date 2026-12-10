@@ -2421,7 +2421,6 @@ The Service Notice Message Object is not linked to a specific object or process 
     * Data Type: String
     * Description: The TLDs to which this configuration applies, for example "example".
     * Constraints:
-      * Each value MUST be a valid TLD as defined in the IANA Root Zone Database.
       * Each value SHOULD also be listed in the `tlds` data element of the Discovery Data Object.
       * A TLD MUST NOT be listed in more than one TLD configuration of the same Data Object.
 
