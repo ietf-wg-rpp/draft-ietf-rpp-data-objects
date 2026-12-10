@@ -171,6 +171,9 @@ class ElementDef:
     # The raw bullet values are kept in attr_values for validation.
     direct_access: bool = False
     visibility: str = "default"
+    # "* Default:" - the backticked literals of the bullet, in order; [] when
+    # absent. The raw value is kept in attr_values for check_element_attrs.
+    default: list[str] = field(default_factory=list)
     # Attribute bullets beyond ELEMENT_ATTR_KEYS, kept verbatim and reported
     # as [ELEM ATTR UNKNOWN].
     extra_attrs: dict[str, str] = field(default_factory=dict)
@@ -193,6 +196,10 @@ class ParamDef:
     description: str = ""
     constraints: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # "* Default:" literals ([] when absent) and the raw bullet value, which
+    # check_operation_item_attrs validates.
+    default: list[str] = field(default_factory=list)
+    default_raw: str = ""
     # Any further "* Key: value" attribute bullets beyond PARAM_ATTR_KEYS
     # (e.g. Mutability), kept verbatim so they are neither lost nor accepted
     # silently - see [INPUT/PARAM ATTR NOT APPLICABLE].
@@ -547,7 +554,8 @@ _TABLE_ROW_RE = re.compile(r"^\s*\|")
 _KNOWN_ATTR_KEYS = {
     "name", "identifier", "cardinality", "mutability", "data type",
     "description", "constraints", "unique identifier", "object type",
-    "reference", "extends", "direct access", "visibility", "abstract"
+    "reference", "extends", "direct access", "visibility", "abstract",
+    "default"
 }
 
 # Data element attribute bullets defined by the draft's "Data Element
@@ -555,12 +563,58 @@ _KNOWN_ATTR_KEYS = {
 # ElementDef.extra_attrs and reported as [ELEM ATTR UNKNOWN].
 ELEMENT_ATTR_KEYS = {"identifier", "cardinality", "mutability", "data type",
                      "description", "constraints", "direct access",
-                     "visibility"}
+                     "visibility", "default"}
 
 # Allowed values of the optional element attributes, as enumerated in
 # "Data Element Semantics"; anything else is reported as [ELEM ATTR INVALID].
 DIRECT_ACCESS_VALUES = {"true": True, "false": False}
 VISIBILITY_VALUES = {"default", "onDemand"}
+
+# "* Default:" value: one or more literals, each in backticks, separated by
+# commas (Data Element Semantics), e.g. "`pull`" or "`individual`, `org`".
+_DEFAULT_VALUE_RE = re.compile(r"^`[^`]+`(?:\s*,\s*`[^`]+`)*$")
+
+
+def _parse_default(raw: str) -> list[str]:
+    """The literals of a "* Default:" value; [] if absent or malformed."""
+    raw = raw.strip()
+    if not _DEFAULT_VALUE_RE.match(raw):
+        return []
+    return re.findall(r"`([^`]+)`", raw)
+
+
+def _card_bounds(card: str) -> tuple[int, float] | None:
+    """(lower, upper) of a cardinality ("1", "0-1", "0+", "1+", "X-Y"); None if unparseable."""
+    c = card.strip()
+    if re.fullmatch(r"\d+", c):
+        return int(c), int(c)
+    m = re.fullmatch(r"(\d+)\+", c)
+    if m:
+        return int(m.group(1)), float("inf")
+    m = re.fullmatch(r"(\d+)-(\d+)", c)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    return None
+
+
+def _default_problems(raw: str, cardinality: str) -> list[str]:
+    """
+    Reasons a "* Default:" value is invalid under Data Element Semantics:
+    not backticked literals separated by commas, given on a required item
+    (lower bound > 0), or several literals where the upper bound is 1.
+    """
+    problems: list[str] = []
+    if not _DEFAULT_VALUE_RE.match(raw.strip()):
+        problems.append(f"Default '{raw}' is not one or more backticked "
+                        f"literals separated by commas.")
+    bounds = _card_bounds(cardinality)
+    if bounds and bounds[0] > 0:
+        problems.append(f"Default is not allowed on a required item "
+                        f"(cardinality '{cardinality}').")
+    if bounds and bounds[1] <= 1 and len(_parse_default(raw)) > 1:
+        problems.append(f"Default has several literals but the cardinality "
+                        f"'{cardinality}' allows at most one value.")
+    return problems
 
 # Bracketed association notations (see "# Associations"), written
 # "<Notation>[Type]". A Composition has no bracketed notation: it is the bare
@@ -591,10 +645,11 @@ def _element_optional_attrs(attrs: dict[str, tuple[str, int]]) -> dict:
     attr_values so check_element_attrs can report it.
     """
     raw = {k: v for k, (v, _line) in attrs.items()
-           if k in ("direct access", "visibility")}
+           if k in ("direct access", "visibility", "default")}
     return {
         "direct_access": DIRECT_ACCESS_VALUES.get(raw.get("direct access", "false"), False),
         "visibility": raw["visibility"] if raw.get("visibility") in VISIBILITY_VALUES else "default",
+        "default": _parse_default(raw.get("default", "")),
         "extra_attrs": {k: v for k, (v, _line) in attrs.items()
                         if k not in ELEMENT_ATTR_KEYS},
         "attr_values": raw,
@@ -888,7 +943,7 @@ def _parse_supported_processes(lines: list[str], body_start: int,
 # Semantics attributes minus Mutability, Direct Access and Visibility, which
 # the draft's terminology declares not applicable to operation inputs.
 PARAM_ATTR_KEYS = {"identifier", "cardinality", "data type", "description",
-                   "constraints"}
+                   "constraints", "default"}
 
 
 def _parse_io_definition(lines: list[str], header: int, end: int,
@@ -925,6 +980,8 @@ def _parse_io_definition(lines: list[str], header: int, end: int,
         description=attrs.get("description", ("", 0))[0],
         constraints=cons,
         notes=notes,
+        default=_parse_default(attrs.get("default", ("", 0))[0]),
+        default_raw=attrs.get("default", ("", 0))[0],
         extra_attrs={k: v for k, (v, _) in attrs.items() if k not in PARAM_ATTR_KEYS},
     ), []
 
@@ -2529,7 +2586,8 @@ def check_operation_item_attrs(norm_obj: ObjectDef) -> list[str]:
     """
     Normative-only check: report attribute bullets on an Input Data Element
     or Parameter beyond PARAM_ATTR_KEYS (e.g. Mutability, which the draft
-    declares not applicable to operation inputs).
+    declares not applicable to operation inputs), and an invalid Default
+    ([INPUT|PARAM ATTR INVALID], see _default_problems).
     """
     errors: list[str] = []
     prefix = f"object '{norm_obj.identifier}'"
@@ -2543,6 +2601,13 @@ def check_operation_item_attrs(norm_obj: ObjectDef) -> list[str]:
                         f"(normative line {item.line}): attribute '{key}' "
                         f"('{val}') is not defined for a {label}."
                     )
+                if item.default_raw:
+                    for problem in _default_problems(item.default_raw, item.cardinality):
+                        errors.append(
+                            f"[{tag} ATTR INVALID] {prefix}, op "
+                            f"'{op.identifier or op.name}', {label} '{item.identifier}' "
+                            f"(normative line {item.line}): {problem}"
+                        )
     return errors
 
 
@@ -2574,6 +2639,10 @@ def check_element_attrs(norm_obj: ObjectDef, norm_names: set[str]) -> list[str]:
         if vis is not None and vis not in VISIBILITY_VALUES:
             errors.append(f"[ELEM ATTR INVALID] {where}: Visibility '{vis}' "
                           f"is not one of: {', '.join(sorted(VISIBILITY_VALUES))}.")
+        dflt = e.attr_values.get("default")
+        if dflt is not None:
+            for problem in _default_problems(dflt, e.cardinality):
+                errors.append(f"[ELEM ATTR INVALID] {where}: {problem}")
     return errors
 
 
@@ -2831,6 +2900,7 @@ def _param_to_dict(p: ParamDef) -> dict:
         "description": p.description,
         "constraints": list(p.constraints),
         "restrictions": {},
+        "default": list(p.default),
         "notes": list(p.notes),
     }
 
@@ -2847,6 +2917,7 @@ def _element_to_dict(e: ElementDef) -> dict:
         "restrictions": {},
         "direct_access": e.direct_access,
         "visibility": e.visibility,
+        "default": list(e.default),
         "notes": list(e.notes),
     }
 
@@ -4827,6 +4898,69 @@ def _test_element_direct_access_visibility_and_attr_checks():
     assert all("'bad'" in e for e in errors), errors
 
 
+def _test_element_and_param_default_attr():
+    """
+    "* Default:" is parsed into its literals; misuse (required element,
+    malformed value, several literals on a single-valued element) is
+    reported as [ELEM ATTR INVALID], and on a Parameter as
+    [PARAM ATTR INVALID].
+    """
+    lines = [
+        "* Data Elements:",
+        "  * Direction",
+        "    * Identifier: direction",
+        "    * Cardinality: 0-1",
+        "    * Data Type: String",
+        "    * Default: `pull`",
+        "  * Kinds",
+        "    * Identifier: kinds",
+        "    * Cardinality: 0+",
+        "    * Data Type: String",
+        "    * Default: `individual`, `org`",
+        "  * Plain",
+        "    * Identifier: plain",
+        "    * Cardinality: 0-1",
+        "    * Data Type: Integer",
+        "  * Required",
+        "    * Identifier: required",
+        "    * Cardinality: 1",
+        "    * Data Type: Integer",
+        "    * Default: `3`",
+        "  * Bare",
+        "    * Identifier: bare",
+        "    * Cardinality: 0-1",
+        "    * Data Type: Integer",
+        "    * Default: 3",
+        "  * Many",
+        "    * Identifier: many",
+        "    * Cardinality: 0-1",
+        "    * Data Type: String",
+        "    * Default: `a`, `b`",
+    ]
+    elements = _parse_normative_elements_nested(lines, 0, len(lines))
+    d = {e.identifier: e for e in elements}
+    assert d["direction"].default == ["pull"], d["direction"].default
+    assert d["kinds"].default == ["individual", "org"], d["kinds"].default
+    assert d["plain"].default == [] and d["bare"].default == []
+    assert all(e.extra_attrs == {} for e in elements)
+    assert _element_to_dict(d["kinds"])["default"] == ["individual", "org"]
+    obj = ObjectDef(name="W", identifier="w", source="normative", line=1,
+                    elements=elements)
+    errors = check_element_attrs(obj, set())
+    assert len(errors) == 3, errors
+    assert all(e.startswith("[ELEM ATTR INVALID]") for e in errors), errors
+    for ident in ("'required'", "'bare'", "'many'"):
+        assert sum(ident in e for e in errors) == 1, (ident, errors)
+    param = ParamDef(identifier="p", name="P", cardinality="1",
+                     data_type="Integer", line=9, default=["1"],
+                     default_raw="`1`")
+    op = OperationDef(name="Op", identifier="op", line=8, params=[param])
+    obj2 = ObjectDef(name="X", identifier="x", source="normative", line=1,
+                     operations=[op])
+    errors2 = check_operation_item_attrs(obj2)
+    assert len(errors2) == 1 and errors2[0].startswith("[PARAM ATTR INVALID]"), errors2
+
+
 def _test_nested_elements_stop_at_heading():
     """
     Regression test: the last element of a "* Data Elements:" list must not
@@ -5225,6 +5359,7 @@ _SELF_TESTS = [
     _test_yaml_export_errors_on_unexported_attrs,
     _test_unique_identifier_and_owner_from_structure,
     _test_element_direct_access_visibility_and_attr_checks,
+    _test_element_and_param_default_attr,
     _test_nested_elements_stop_at_heading,
     _test_subsection_tables_and_nesting,
     _test_orphan_prose_skips_fenced_block,
