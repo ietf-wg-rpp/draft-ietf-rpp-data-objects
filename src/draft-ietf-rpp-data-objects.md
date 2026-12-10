@@ -1902,7 +1902,7 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
 
 * Name: Disclose Element Object
 * Identifier: discloseElement
-* Description: Identifies a contact data element, and optionally the type of that element, for which a disclosure preference is expressed.
+* Description: Identifies a contact data element, and optionally the type and localisation of that element, for which a disclosure preference is expressed. Unless narrowed by `type` and `loc`, an element applies to every instance of the corresponding JSContact Card members: `name` to the `name` member, `org` to the `organizations` member, `addr` to all entries of the `addresses` member, `voice` and `fax` to all entries of the `phones` member with the corresponding feature, and `email` to all entries of the `emails` member. A `type` of `int` applies to the members as provided in the Card itself. A `type` of `loc` applies to the matching entries in the `localizations` member of the Card, for all localisations or only the one selected by `loc`.
 * Data Elements:
   * Element
     * Identifier: element
@@ -1923,6 +1923,16 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
       * The value MUST be `int` (internationalised form) or `loc` (localised form).
       * The type MAY only be used with the `name`, `org` and `addr` elements.
       * If absent, the preference applies to all types of the element.
+  * Localisation
+    * Identifier: loc
+    * Cardinality: 0-1
+    * Mutability: read-write
+    * Data Type: String
+    * Description: Selects a single localisation of the contact data element, identified by a language tag as used in the JSContact `localizations` member of the Card.
+    * Constraints:
+      * The `loc` member MAY only be present if `type` is `loc`.
+      * If `loc` is absent, a `type` of `loc` applies to all localisations of the element.
+      * In the EPP Compatibility Profile, a `type` of `loc` applies to all localised forms of the element and the `loc` member MUST NOT be used.
 
 ## Restore Report Object
 
@@ -4647,6 +4657,7 @@ Data Elements
 | ------------------ | ------------ | ----- | ---------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
 | element            | Element      | 1     | read-write | String    | Contact data element identifier, from the RPP Disclosure Values Registry.                                           |
 | type               | Type         | 0-1   | read-write | String    | Type of the element: `int` or `loc`, only for name, org and addr. If absent, applies to all types.                  |
+| loc                | Localisation | 0-1   | read-write | String    | Language tag selecting one localisation; only with type `loc`. If absent, applies to all localisations.             |
 
 Object: domainStatus
 
