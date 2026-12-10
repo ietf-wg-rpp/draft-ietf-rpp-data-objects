@@ -1878,11 +1878,51 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
 
 ## Disclose Object
 
-A> TODO: Model Disclose in universal (extendible) way
-
 * Name: Disclose Object
 * Identifier: disclose
-* Description: TBD
+* Description: Identifies contact data elements that require exceptional server-operator handling to allow or restrict disclosure to third parties. It follows the disclosure model of the EPP Contact Mapping (Section 2.9 of [@!RFC5733]).
+* Data Elements:
+  * Allow Disclosure
+    * Identifier: allowDisclosure
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Boolean
+    * Description: The disclosure preference for the listed elements. A value of `true` notes a client preference to allow disclosure of the listed elements to third parties. A value of `false` notes a client preference to not allow disclosure of the listed elements.
+    * Constraints: (None)
+  * Elements
+    * Identifier: elements
+    * Cardinality: 1+
+    * Mutability: read-write
+    * Data Type: Disclose Element Object
+    * Description: The contact data elements to which the disclosure preference applies. All other elements remain subject to the server's data-collection policy.
+    * Constraints:
+      * A server MUST reject a value that does not conform to the server's announced data-collection policy.
+
+### Disclose Element Object
+
+* Name: Disclose Element Object
+* Identifier: discloseElement
+* Description: Identifies a contact data element, and optionally the type of that element, for which a disclosure preference is expressed.
+* Data Elements:
+  * Element
+    * Identifier: element
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: String
+    * Description: The identifier of the contact data element.
+    * Constraints:
+      * The value MUST be one of the values registered in the RPP Disclosure Values Registry (#rpp-disclosure-values-registry).
+      * The initial values are `name`, `org`, `addr`, `voice`, `fax` and `email`.
+  * Type
+    * Identifier: type
+    * Cardinality: 0-1
+    * Mutability: read-write
+    * Data Type: String
+    * Description: The type of the contact data element to which the preference applies, matching the "type" attribute of the EPP disclosure elements.
+    * Constraints:
+      * The value MUST be `int` (internationalised form) or `loc` (localised form).
+      * The type MAY only be used with the `name`, `org` and `addr` elements.
+      * If absent, the preference applies to all types of the element.
 
 ## Restore Report Object
 
@@ -3579,7 +3619,7 @@ The Read operation allows a client to retrieve the data elements of a Contact re
 
 Authorisation Information (`authInfo`) MUST NOT be provided in the response if the querying client is not the current sponsoring client.
 
-When constructing the response, the server MUST respect the disclosure policies defined by the Disclose Object (`disclose`), whether set by the server operator's default data-collection policy or by the sponsoring client for the contact. Data elements marked for non-disclosure MUST NOT be included in responses to unauthorised clients.
+When constructing the response, the server MUST respect the disclosure policies defined by the Disclose Data Element, whether set by the server operator's default data-collection policy or by the sponsoring client for the contact. Data elements marked for non-disclosure MUST NOT be included in responses to unauthorised clients.
 
 ### Update Operation
 
@@ -4576,6 +4616,38 @@ Data Elements
 | method             | Method                    | 1     | create-only | String    | The identifier of the RPP authorisation method.                                                                                                                                           |
 | authdata           | Authorisation Information | 1     | create-only | String    | The value of the authorisation information. It might be as simple as a password string, but also more complex values like public key certificates or tokens encoded as string are possible. |
 
+Object: disclose
+
+Object Name: Disclose Object
+
+Object Type: Component
+
+Description: Identifies contact data elements that require exceptional server-operator handling to allow or restrict disclosure to third parties.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description                                                                                                                                                              |
+| ------------------ | ------------ | ----- | ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| allowDisclosure    | Allow Disclosure | 1 | read-write | Boolean   | Preference to allow (true) or not allow (false) disclosure of the listed elements.                                                                                       |
+| elements           | Elements     | 1+    | read-write | Disclose Element Object | The contact data elements to which the preference applies.                                                                            |
+
+Object: discloseElement
+
+Object Name: Disclose Element Object
+
+Object Type: Component
+
+Description: Identifies a contact data element, and optionally its type, for which a disclosure preference is expressed.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description                                                                                                         |
+| ------------------ | ------------ | ----- | ---------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
+| element            | Element      | 1     | read-write | String    | Contact data element identifier, from the RPP Disclosure Values Registry.                                           |
+| type               | Type         | 0-1   | read-write | String    | Type of the element: `int` or `loc`, only for name, org and addr. If absent, applies to all types.                  |
+
 Object: domainStatus
 
 Object Name: Domain Name Status Object
@@ -5129,21 +5201,6 @@ Description: Initiates a transfer of a Domain Name Data Object by creating a Dom
 Input Data Elements: (None)
 
 Parameters: (None)
-
-Object: disclose
-
-Object Name: Disclose Object
-
-Object Type: Component
-
-Description: TBD
-
-Reference: [This-ID]
-
-Data Elements
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
-| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-|                    |              |       |            |           |             |
 
 Object: restoreProcess
 
@@ -6182,6 +6239,37 @@ The initial registrations for the RPP Contact Status Values registry are the sta
 Table: Initial RPP Contact Status Values Registrations
 {#tbl-contact-status-registry}
 
+## RPP Disclosure Values Registry {#rpp-disclosure-values-registry}
+
+This document establishes the "RESTful Provisioning Protocol (RPP) Disclosure Values Registry". The registry contains the values that can be used in the `elements` data element of the Disclose Object to identify contact data elements for which disclosure preferences can be expressed.
+
+```text
+Name of the registry: RPP Disclosure Values
+Registry group: RESTful Provisioning Protocol (RPP)
+Registration procedure: Specification Required
+```
+
+Fields to be registered:
+
+- `value`: The machine-readable disclosure value, for example "email".
+- `description`: A human-readable description of the contact data element to which the value applies.
+- `reference`: A reference to the specification that defines the disclosure value.
+
+### Initial Registrations
+
+The initial registrations for the RPP Disclosure Values registry are as follows.
+
+| Value | Description | Reference |
+|-------|-------------|-----------|
+| name | Contact name. | [This-ID] |
+| org | Contact organisation. | [This-ID] |
+| addr | Contact address. | [This-ID] |
+| voice | Contact voice telephone number. | [This-ID] |
+| fax | Contact facsimile telephone number. | [This-ID] |
+| email | Contact email address. | [This-ID] |
+Table: Initial RPP Disclosure Values Registrations
+{#tbl-disclosure-registry}
+
 ## RPP Organisation Role Status Values Registry
 
 This document establishes the "RESTful Provisioning Protocol (RPP) Organisation Role Status Values Registry".
@@ -6359,6 +6447,7 @@ A> TODO: write security considerations, if any
 {numbered="false"}
 ## draft-ietf-rpp-data-objects -02 - -03
 
+* added Disclose Object and RPP Disclosure Values Registry #141
 * synchronized discovery object IANA registrations with the current definitions
 * added Discovery Objects Object and per data object Config, TLD Config, and Config Values Objects, with TLD configurations shared by multiple TLDs #219
 * made discovery configuration values optional, with defaults #219
