@@ -172,6 +172,7 @@ The following aspects of the data model are extensible:
 
 * New data objects: Additional resource or component objects MAY be defined by extensions and registered with IANA.
 * New data elements: Extensions MAY add new data elements to existing data objects. Such elements follow the same Data Element Semantics as core data elements.
+* New DNS record types: Extensions MAY define new DNS RDATA component objects for additional DNS resource record types. A new DNS RDATA component object MUST extend the DNS RDATA Object (see (#rdata-structures)), either directly or through another DNS RDATA component object.
 * New associations: Extensions MAY introduce new associations between existing or new objects.
 * New operations: Extensions MAY define entirely new operations on existing or new data objects.
 * New processes: Extensions MAY define new Process Objects and MAY declare that existing or new Data Objects support them. A new Process Object MUST extend the Base Process Object, either directly or through another Process Object.
@@ -1625,26 +1626,176 @@ Table: User Status Exclusions
     * Identifier: rdata
     * Cardinality: 1
     * Mutability: read-write
-    * Data Type: Object
-    * Description: The actual payload data of the DNS record. The structure of this object depends on the record type and MUST follow the RDATA presentation format described by the corresponding RFC. Property names MUST be written in camelCase. All property values MUST be represented as Strings encoding the presentation format of the value.
+    * Data Type: DNS RDATA Object
+    * Description: The actual payload data of the DNS record.
     * Constraints:
-      * The fields within RDATA MUST match the expected structure for the given record type.
-      * See (#rdata-structures) for required structures in the EPP Compatibility Profile.
+      * The instance MUST be of the DNS RDATA component object defined for the record type given in `type`, or of an object extending it.
+      * In EPP Compatibility Profile ([@!RFC5732]), the following DNS RDATA component objects MUST be supported: DNS NS RDATA Object, DNS A RDATA Object, DNS AAAA RDATA Object.
+      * In EPP Compatibility Profile with DNSSEC Extension ([@RFC5910]), the following DNS RDATA component objects MUST additionally be supported: DNS DS RDATA Object and DNS DNSKEY RDATA Object.
+      * Support for the DNS MX RDATA Object is OPTIONAL.
 
-### RDATA Structures in EPP Profile {#rdata-structures}
+## DNS RDATA Component Objects {#rdata-structures}
 
-This section defines the RDATA field structures required for interoperability in the EPP Compatibility Profile.
+The RDATA of a DNS Resource Record Object is polymorphic. All RDATA component objects extend the abstract DNS RDATA Object.
 
-In EPP Compatibility Profile ([@!RFC5732]), the following RDATA structures MUST be supported:
+### DNS RDATA Object
 
-* For NS records ([@!RFC1035], Section 3.3.11): `nsdname` (the fully qualified domain name of the nameserver).
-* For A records ([@!RFC1035], Section 3.4.1): `address` (the IPv4 address in dotted-decimal notation).
-* For AAAA records ([@RFC3596], Section 2.2): `address` (the IPv6 address in text representation as defined in [@!RFC5952]).
+* Name: DNS RDATA Object
+* Identifier: dnsRdata
+* Abstract: true
+* Description: Base structure for the RDATA of a DNS resource record. Each DNS RDATA component object extends this object.
+* Data Elements: (None)
 
-In EPP Compatibility Profile with DNSSEC Extension ([@RFC5910]), the following RDATA structures MUST additionally be supported:
+### DNS NS RDATA Object
 
-* For DS records ([@RFC4034], Section 5): `keyTag` (key tag value), `algorithm` (algorithm number), `digestType` (digest algorithm type), and `digest` (digest value).
-* For DNSKEY records ([@RFC4034], Section 2): `flags` (flags field value), `protocol` (protocol field value), `algorithm` (algorithm number), and `publicKey` (encoded public key value).
+* Name: DNS NS RDATA Object
+* Identifier: dnsRdataNs
+* Extends: DNS RDATA Object
+* Description: The RDATA of an NS record, see Section 3.3.11 of [@!RFC1035]. Used when the `type` of the DNS Resource Record Object is `ns`.
+* Data Elements:
+  * Nameserver Domain Name
+    * Identifier: nsdname
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Fully Qualified Domain Name (FQDN)
+    * Description: The fully qualified domain name of the nameserver, a `<domain-name>` in [@!RFC1035].
+    * Constraints: (None)
+
+### DNS A RDATA Object
+
+* Name: DNS A RDATA Object
+* Identifier: dnsRdataA
+* Extends: DNS RDATA Object
+* Description: The RDATA of an A record, see Section 3.4.1 of [@!RFC1035]. Used when the `type` of the DNS Resource Record Object is `a`.
+* Data Elements:
+  * Address
+    * Identifier: address
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: String
+    * Description: The IPv4 address.
+    * Constraints:
+      * The value MUST be an IPv4 address in dotted-decimal notation.
+
+### DNS AAAA RDATA Object
+
+* Name: DNS AAAA RDATA Object
+* Identifier: dnsRdataAaaa
+* Extends: DNS RDATA Object
+* Description: The RDATA of an AAAA record, see Section 2.2 of [@RFC3596]. Used when the `type` of the DNS Resource Record Object is `aaaa`.
+* Data Elements:
+  * Address
+    * Identifier: address
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: String
+    * Description: The IPv6 address.
+    * Constraints:
+      * The value MUST be an IPv6 address in the text representation defined in [@!RFC5952].
+
+### DNS MX RDATA Object
+
+* Name: DNS MX RDATA Object
+* Identifier: dnsRdataMx
+* Extends: DNS RDATA Object
+* Description: The RDATA of an MX record, see Section 3.3.9 of [@!RFC1035]. Used when the `type` of the DNS Resource Record Object is `mx`.
+* Data Elements:
+  * Preference
+    * Identifier: preference
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Integer
+    * Description: The preference given to this mail exchange.
+    * Constraints:
+      * The value MUST be in the range of an unsigned 16-bit integer (0 to 65535).
+  * Exchange
+    * Identifier: exchange
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Fully Qualified Domain Name (FQDN)
+    * Description: The domain name of the host.
+    * Constraints: (None)
+
+### DNS DS RDATA Object
+
+* Name: DNS DS RDATA Object
+* Identifier: dnsRdataDs
+* Extends: DNS RDATA Object
+* Description: The RDATA of a DS record, see Section 5 of [@RFC4034].
+* Data Elements:
+  * Key Tag
+    * Identifier: keyTag
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Integer
+    * Description: The key tag value of the referenced DNSKEY record.
+    * Constraints:
+      * The value MUST be in the range of an unsigned 16-bit integer (0 to 65535).
+  * Algorithm
+    * Identifier: algorithm
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Integer
+    * Description: The algorithm number of the referenced DNSKEY record.
+    * Constraints:
+      * The value MUST be in the range of an unsigned 8-bit integer (0 to 255).
+  * Digest Type
+    * Identifier: digestType
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Integer
+    * Description: The digest algorithm used to construct the digest.
+    * Constraints:
+      * The value MUST be in the range of an unsigned 8-bit integer (0 to 255).
+  * Digest
+    * Identifier: digest
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Binary
+    * Description: The digest of the referenced DNSKEY record.
+    * Constraints:
+      * Where the representation encodes binary data as text, the hexadecimal encoding used in the presentation format of Section 5.3 of [@RFC4034] SHOULD be used.
+
+### DNS DNSKEY RDATA Object
+
+* Name: DNS DNSKEY RDATA Object
+* Identifier: dnsRdataDnskey
+* Extends: DNS RDATA Object
+* Description: The RDATA of a DNSKEY record, see Section 2 of [@RFC4034].
+* Data Elements:
+  * Flags
+    * Identifier: flags
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Integer
+    * Description: The flags field value.
+    * Constraints:
+      * The value MUST be in the range of an unsigned 16-bit integer (0 to 65535).
+  * Protocol
+  * Protocol
+    * Identifier: protocol
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Integer
+    * Description: The protocol field value.
+    * Constraints:
+      * The value MUST be 3, as specified in Section 2.1.2 of [@RFC4034].
+  * Algorithm
+    * Identifier: algorithm
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Integer
+    * Description: The algorithm number of the key.
+    * Constraints:
+      * The value MUST be in the range of an unsigned 8-bit integer (0 to 255).
+  * Public Key
+    * Identifier: publicKey
+    * Cardinality: 1
+    * Mutability: read-write
+    * Data Type: Binary
+    * Description: The public key.
+    * Constraints:
+      * Where the representation encodes binary data as text, the Base64 encoding used in the presentation format of Section 2.2 of [@RFC4034] SHOULD be used.
 
 A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data Interface, a DS record MAY optionally contain a nested keyData element used for server-side validation of the DS hash. The draft doesn't describe this pattern - a client submitting a DS record with accompanying DNSKEY for validation.
 
@@ -1662,7 +1813,7 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
     * Description: Controls the caching behaviour of DNS resource records. The dictionary is keyed by lowercase record type name, with values representing the TTL in seconds for that record type.
     * Constraints:
       * The keys MUST be valid DNS resource record type names in lowercase.
-      * The values MUST be positive Integers.
+      * The values MUST be positive Integers in the range 1 to 2147483647.
       * The allowed value ranges MAY be constrained by server policy.
       * A server MAY ignore client-specified TTL values and apply default or policy-defined values.
   * Maximum Signature Lifetime
@@ -1673,7 +1824,7 @@ A> TBC: Optional keyData inside dsData (RFC 5910 Section 4.1): In the DS Data In
     * Description: Specifies a child's preference for the maximum number of seconds after signature generation when the parent's signature on signed DNS information should expire. The dictionary is keyed by lower-case record type name, with values representing the maximum signature lifetime in seconds for that record type. The value applies to the RRSIG resource record over the signed DNS RRset. See Section 3 of [@RFC4034] for information on the RRSIG resource record. This corresponds to the maxSigLife concept from [@RFC5910].
     * Constraints:
       * The keys MUST be valid DNS resource record type names in lowercase.
-      * The values MUST be positive Integers (minimum value of 1).
+      * The values MUST be positive Integers in the range 1 to 2147483647.
       * A server MAY ignore client-specified values and apply its own default signature expiration policy.
 
 ## DNS Data Object
@@ -3024,18 +3175,6 @@ The following data elements are defined for the Domain Name Data Object.
   * Constraints:
     * Possible combinations of Status Object Labels are specified in (#domain-name-status-object).
 
-* Registrant
-  * Identifier: registrant
-  * Cardinality: 0-1
-  * Mutability: read-write
-  * Data Type: Aggregation[Contact Data Object]
-  * Description: The contact object associated with the domain as the registrant.
-  * Constraints:
-    * The relation MUST correspond to a valid Contact Data Object known to the server.
-    * Servers MAY restrict association of a Contact Data Object of a different sponsoring client.
-
-A> TBC: leave registrant here or move it to contacts with a type?
-
 * Contacts
   * Identifier: contacts
   * Cardinality: 0+
@@ -3043,14 +3182,14 @@ A> TBC: leave registrant here or move it to contacts with a type?
   * Data Type: LabelledAggregation[Contact Data Object]
     * Label Description: The role of the associated contact.
     * Label Constraints:
-      * List of supported roles is defined by server policy
-      * In the EPP Compatibility Profile, the value MUST be one of: "admin", "billing", or "tech"
+      * The supported roles are defined by server policy, but MUST include at least the following values: "registrant", "admin", "billing", or "tech". Other values MUST be registered in the RPP Domain Contact Role Values registry (#rpp-domain-contact-role-values-registry).
   * Description: A collection of other contact objects associated with the domain object.
-  * Constraints: 
-    * Each associated contact MUST correspond to a valid Contact Data Object known to the server before it can be associated with the domain.
-    * Maximum number of associated contacts (per role) MAY be restricted by server policy
-
-A> TBC: IANA registry for contact role label? 
+  * Constraints:
+    * Depending on server policy, an associated contact MUST either:
+      * correspond to a valid Contact Data Object already known to the server before it can be associated with the domain; or
+      * be a Contact Data Object known only to the client and not provisioned on the server.
+    * Maximum number of associated contacts (per role) MAY be restricted by server policy.
+    * Servers MAY restrict association of a Contact Data Object managed by a different sponsoring client.
 
 * Nameservers
   * Identifier: nameservers
@@ -4267,7 +4406,128 @@ Data Elements
 | name               | Name         | 1     | read-write | String    | The owner name of the DNS entry.                                                 |
 | class              | Class        | 0-1   | read-write | String    | The DNS resource record class.                                                   |
 | type               | Type         | 1     | read-write | String    | The DNS resource record type, indicating the format of the RDATA field.          |
-| rdata              | RDATA        | 1     | read-write | Object    | The actual payload data of the DNS record. Structure depends on the record type. |
+| rdata              | RDATA        | 1     | read-write | DNS RDATA Object | The actual payload data of the DNS record. Structure depends on the record type. |
+
+Object: dnsRdata
+
+Object Name: DNS RDATA Object
+
+Object Type: Component
+
+Description: Base structure for the RDATA of a DNS resource record. Each DNS RDATA component object extends this object.
+
+Reference: [This-ID]
+
+Data Elements: (None)
+
+Object: dnsRdataNs
+
+Object Name: DNS NS RDATA Object
+
+Object Type: Component
+
+Extends: dnsRdata
+
+Description: The RDATA of an NS record.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name            | Card. | Mutability | Data Type | Description                                     |
+| ------------------ | ----------------------- | ----- | ---------- | --------- | ----------------------------------------------- |
+| nsdname            | Nameserver Domain Name  | 1     | read-write | Fully Qualified Domain Name (FQDN) | The fully qualified domain name of the nameserver. |
+
+Object: dnsRdataA
+
+Object Name: DNS A RDATA Object
+
+Object Type: Component
+
+Extends: dnsRdata
+
+Description: The RDATA of an A record.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description      |
+| ------------------ | ------------ | ----- | ---------- | --------- | ---------------- |
+| address            | Address      | 1     | read-write | String    | The IPv4 address. |
+
+Object: dnsRdataAaaa
+
+Object Name: DNS AAAA RDATA Object
+
+Object Type: Component
+
+Extends: dnsRdata
+
+Description: The RDATA of an AAAA record.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description      |
+| ------------------ | ------------ | ----- | ---------- | --------- | ---------------- |
+| address            | Address      | 1     | read-write | String    | The IPv6 address. |
+
+Object: dnsRdataMx
+
+Object Name: DNS MX RDATA Object
+
+Object Type: Component
+
+Extends: dnsRdata
+
+Description: The RDATA of an MX record.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description                                                  |
+| ------------------ | ------------ | ----- | ---------- | --------- | ------------------------------------------------------------ |
+| preference         | Preference   | 1     | read-write | Integer   | The preference given to this mail exchange; lower is preferred. |
+| exchange           | Exchange     | 1     | read-write | Fully Qualified Domain Name (FQDN) | The domain name of the host acting as mail exchange.         |
+
+Object: dnsRdataDs
+
+Object Name: DNS DS RDATA Object
+
+Object Type: Component
+
+Extends: dnsRdata
+
+Description: The RDATA of a DS record.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description                                         |
+| ------------------ | ------------ | ----- | ---------- | --------- | --------------------------------------------------- |
+| keyTag             | Key Tag      | 1     | read-write | Integer   | The key tag value of the referenced DNSKEY record.  |
+| algorithm          | Algorithm    | 1     | read-write | Integer   | The algorithm number of the referenced DNSKEY record. |
+| digestType         | Digest Type  | 1     | read-write | Integer   | The digest algorithm used to construct the digest.  |
+| digest             | Digest       | 1     | read-write | Binary    | The digest of the referenced DNSKEY record.         |
+
+Object: dnsRdataDnskey
+
+Object Name: DNS DNSKEY RDATA Object
+
+Object Type: Component
+
+Extends: dnsRdata
+
+Description: The RDATA of a DNSKEY record.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description                     |
+| ------------------ | ------------ | ----- | ---------- | --------- | ------------------------------- |
+| flags              | Flags        | 1     | read-write | Integer   | The flags field value.          |
+| protocol           | Protocol     | 1     | read-write | Integer   | The protocol field value.       |
+| algorithm          | Algorithm    | 1     | read-write | Integer   | The algorithm number of the key. |
+| publicKey          | Public Key   | 1     | read-write | Binary    | The public key.                 |
 
 Object: dnsControls
 
@@ -4986,7 +5246,6 @@ Data Elements
 | lgr              | LGR                       | 0-1   | create-only | String                                    | The name of the Label Generation Ruleset (LGR) containing the valid code points used for the Unicode Name (uName). |
 | provMetadata     | Provisioning Metadata     | 1     | read-only   | Provisioning Metadata Object              | Standard metadata about object lifecycle and ownership.                                                            |
 | status           | Status                    | 1+    | read-write  | Domain Name Status Object                 | The current status descriptors for the domain.                                                                     |
-| registrant       | Registrant                | 0-1   | read-write  | Aggregation[Contact Data Object]          | The registrant contact ID.                                                                                         |
 | contacts         | Contacts                  | 0+    | read-write  | LabelledAggregation [Contact Data Object] | Associated contact objects.                                                                                        |
 | nameservers      | Nameservers               | 0+    | read-write  | Aggregation [Host Data Object]            | A collection of nameservers associated with the domain.                                                            |
 | dns              | DNS Data                  | 0-1   | read-write  | DNS Data Object                           | DNS resource records and operational controls related to the domain name.                                          |
@@ -5773,6 +6032,33 @@ Fields to be registered:
 - `permission`: The permission level associated with the user role, for example "read-only", "read-write", or "admin".
 - `description`: A human-readable description of the user role and its intended use.
 
+## RPP Domain Contact Role Values Registry {#rpp-domain-contact-role-values-registry}
+
+This document establishes the "RESTful Provisioning Protocol (RPP) Domain Contact Role Values Registry". This registry serves as a catalogue of the roles that can be used to associate a Contact Data Object with a Domain Name Data Object.
+
+```text
+Name of the registry: RPP Domain Contact Role Values
+Registry group: RESTful Provisioning Protocol (RPP)
+Registration procedure: Specification Required
+```
+
+Fields to be registered:
+
+- `value`: The machine-readable role label, for example "admin".
+- `description`: A human-readable description of the role and its intended use.
+- `reference`: A reference to the specification that defines the role.
+
+### Initial Registrations
+
+| Value | Description | Reference |
+|-------|-------------|-----------|
+| registrant | The contact that is the holder of the domain name. | [This-ID] |
+| admin | The administrative contact for the domain name. | [This-ID] |
+| billing | The billing contact for the domain name. | [This-ID] |
+| tech | The technical contact for the domain name. | [This-ID] |
+Table: Initial RPP Domain Contact Role Values Registrations
+{#tbl-domain-contact-role-registry}
+
 ## RPP Domain Name Status Values Registry
 
 This document establishes the "RESTful Provisioning Protocol (RPP) Domain Name Status Values Registry".
@@ -6078,6 +6364,8 @@ A> TODO: write security considerations, if any
 * added Discovery Objects Object and per data object Config, TLD Config, and Config Values Objects, with TLD configurations shared by multiple TLDs #219
 * made discovery configuration values optional, with defaults #219
 * added Default data element attribute #219
+* Added support for thin registry and merged registrar data element of Domain Data Object into the contacts data element #218
+* add new abstract DNS RDATA Object and concrete NS, A, AAAA, MX, DS and DNSKEY RDATA component objects #150
 
 {toc="exclude"}
 {numbered="false"}
