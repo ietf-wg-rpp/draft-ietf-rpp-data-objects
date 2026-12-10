@@ -178,8 +178,20 @@ Table of Contents
        9.20.1.  Version Object
        9.20.2.  Environment Object
        9.20.3.  Extension Object
-       9.20.4.  IDN LGR Object
-       9.20.5.  Notice Object
+       9.20.4.  Objects Object
+       9.20.5.  Object Config
+       9.20.6.  TLD Config Object
+       9.20.7.  Domain Name Config Object
+       9.20.8.  Domain Name TLD Config Object
+       9.20.9.  Domain Name Config Values Object
+       9.20.10. Host Config Object
+       9.20.11. Host TLD Config Object
+       9.20.12. Host Config Values Object
+       9.20.13. Contact Config Object
+       9.20.14. Contact TLD Config Object
+       9.20.15. Contact Config Values Object
+       9.20.16. IDN LGR Object
+       9.20.17. Notice Object
    10. Process Objects
      10.1.  Transfer Process Object
        10.1.1.  Operations
@@ -628,7 +640,14 @@ Table of Contents
    policy.  This value applies when the attribute is absent.  *
    onDemand: The element is included in the output only when the client
    explicitly requests it using the Include Elements parameter (see
-   Section 2.7.3), subject to authorisation and server policy.
+   Section 2.7.3), subject to authorisation and server policy. *
+   Default: An optional attribute giving the value that applies when an
+   optional data element is absent.  It MUST NOT be given for a required
+   data element.  The value is written as one or more literals, each
+   enclosed in backticks and separated by commas, for example `pull` or
+   `individual`, `org`. More than one literal is allowed only when the
+   upper bound of the cardinality is greater than one.  When the
+   attribute is absent, no default applies.
 
    The Visibility attribute affects operation output only.  It does not
    affect whether a client can provide the element as input.
@@ -3826,7 +3845,416 @@ Table of Contents
                MUST resolve and the URL MUST be accessible to the
                client.
 
-9.20.4.  IDN LGR Object
+9.20.4.  Objects Object
+
+   -  Name: Discovery Objects Object
+   -  Identifier: discoveryObjects
+   -  Description: Lists the data objects supported by the server, each
+      with its configuration.  Each data element corresponds to one Data
+      Object and has the identifier of that Data Object.  The server
+      supports a Data Object if and only if its data element is present.
+      At least one data element MUST be present.  An extension that
+      defines a new Data Object adds a data element for it to this
+      object.
+   -  Data Elements:
+      -  Domain Name
+         -  Identifier: domainName
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Discovery Domain Name Config Object
+         -  Description: The configuration of the Domain Name Data
+            Object.
+         -  Constraints: (None)
+      -  Host
+         -  Identifier: host
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Discovery Host Config Object
+         -  Description: The configuration of the Host Data Object.
+         -  Constraints: (None)
+      -  Contact
+         -  Identifier: contact
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Discovery Contact Config Object
+         -  Description: The configuration of the Contact Data Object.
+         -  Constraints: (None)
+
+9.20.5.  Object Config
+
+   -  Name: Discovery Object Config
+   -  Identifier: discoveryObjectConfig
+   -  Abstract: true
+   -  Description: The common base of the configuration objects of all
+      Data Objects.  Each Data Object defines a configuration object
+      that extends it and holds the general configuration of the Data
+      Object and its TLD-specific configurations.  An extension that
+      adds configuration for a Data Object adds data elements to the
+      Config Values Object of that Data Object, so that they are
+      available in both the general and the TLD-specific configuration.
+   -  Data Elements: (None)
+
+9.20.6.  TLD Config Object
+
+   -  Name: Discovery TLD Config Object
+   -  Identifier: discoveryTldConfig
+   -  Abstract: true
+   -  Description: The common base of the TLD-specific configurations of
+      all Data Objects.  Each Data Object defines a TLD configuration
+      object that extends it and holds the configuration values that
+      apply to the listed TLDs.  For each data element of a Config
+      Values Object, the value that applies for a TLD is the value in
+      the TLD configuration that lists the TLD, if the data element is
+      present there.  Otherwise, the value in the general configuration
+      of the Data Object applies, if the data element is present there.
+      Otherwise, the Default of the data element applies.
+   -  Data Elements:
+      -  TLDs
+         -  Identifier: tlds
+         -  Cardinality: 1+
+         -  Mutability: read-only
+         -  Data Type: String
+         -  Description: The TLDs to which this configuration applies,
+            for example "example".
+         -  Constraints:
+            -  Each value MUST be a valid TLD as defined in the IANA
+               Root Zone Database.
+            -  Each value SHOULD also be listed in the tlds data element
+               of the Discovery Data Object.
+            -  A TLD MUST NOT be listed in more than one TLD
+               configuration of the same Data Object.
+
+9.20.7.  Domain Name Config Object
+
+   -  Name: Discovery Domain Name Config Object
+   -  Identifier: discoveryDomainNameConfig
+   -  Extends: Discovery Object Config
+   -  Description: Describes the configuration of the Domain Name Data
+      Object.
+   -  Data Elements:
+      -  Values
+         -  Identifier: values
+         -  Cardinality: 1
+         -  Mutability: read-only
+         -  Data Type: Discovery Domain Name Config Values Object
+         -  Description: The general configuration values of the Domain
+            Name Data Object.
+         -  Constraints: (None)
+      -  TLD Configurations
+         -  Identifier: tldConfigs
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Discovery Domain Name TLD Config Object
+         -  Description: The TLD-specific configurations of the Domain
+            Name Data Object.  Each configuration applies to all TLDs
+            listed in it, so that TLDs with the same configuration share
+            a single entry.
+         -  Constraints: (None)
+
+9.20.8.  Domain Name TLD Config Object
+
+   -  Name: Discovery Domain Name TLD Config Object
+   -  Identifier: discoveryDomainNameTldConfig
+   -  Extends: Discovery TLD Config Object
+   -  Description: Describes a configuration of the Domain Name Data
+      Object that applies to the listed TLDs.
+   -  Data Elements:
+      -  Values
+         -  Identifier: values
+         -  Cardinality: 1
+         -  Mutability: read-only
+         -  Data Type: Discovery Domain Name Config Values Object
+         -  Description: The configuration values that apply to the
+            listed TLDs.
+         -  Constraints: (None)
+
+9.20.9.  Domain Name Config Values Object
+
+   -  Name: Discovery Domain Name Config Values Object
+   -  Identifier: discoveryDomainNameConfigValues
+   -  Description: The configuration values of the Domain Name Data
+      Object, used in both its general and its TLD-specific
+      configurations.
+   -  Data Elements:
+      -  Registration Periods
+         -  Identifier: regPeriod
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Period Object
+         -  Description: The registration periods allowed.
+         -  Constraints: (None)
+      -  Nameserver Interface Type
+         -  Identifier: nameserverType
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: String
+         -  Default: host
+         -  Description: The nameserver interface supported for the TLD.
+         -  Constraints:
+            -  The value MUST be one of host, ns.
+            -  The server MUST NOT allow mixed usage of host and ns.
+      -  Transfer Direction
+         -  Identifier: transferDirection
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: String
+         -  Default: pull
+         -  Description: The transfer direction supported for the TLD.
+         -  Constraints:
+            -  The value MUST be one of push, pull, or both.
+      -  Max Contacts
+         -  Identifier: maxContacts
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Default: 3
+         -  Description: The maximum number of contacts allowed.
+         -  Constraints: (None)
+      -  Max Hosts
+         -  Identifier: maxHosts
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Default: 13
+         -  Description: The maximum number of hosts allowed.
+         -  Constraints:
+            -  This applies to the maximum number of hosts that can be
+               configured for the server using Nameserver objects or NS
+               records.
+      -  DNSSEC Interface Type
+         -  Identifier: dnssecType
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: String
+         -  Default: ds
+         -  Description: The DNSSEC interface supported for the TLD.
+         -  Constraints:
+            -  The value MUST be one of dnskey, ds, both or none.
+      -  DNSSEC Algorithms
+         -  Identifier: dnssecAlg
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Description: The DNSSEC algorithm numbers allowed, as listed
+            in the IANA "Domain Name System Security (DNSSEC) Algorithm
+            Numbers" registry.
+         -  Constraints:
+            -  MUST not be empty when the DNSSEC Interface Type is set
+               to ds, dnskey or both.
+      -  DNSSEC DS Digest Types
+         -  Identifier: dnssecDsDigestType
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Description: The DS digest type numbers allowed for DS
+            records, as listed in the IANA "Delegation Signer (DS)
+            Resource Record (RR) Type Digest Algorithms" registry.
+         -  Constraints:
+            -  MUST not be empty when the DNSSEC Interface Type is set
+               to ds or both.
+      -  DNSSEC DNSKEY Flags
+         -  Identifier: dnssecDnskeyFlags
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Description: The DNSKEY flag values allowed for DNSKEY
+            records.
+         -  Constraints:
+            -  MUST not be empty when the DNSSEC Interface Type is set
+               to dnskey or both.
+      -  DNSSEC DNSKEY Protocols
+         -  Identifier: dnssecDnskeyProtocols
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Description: The DNSKEY protocol values allowed for DNSKEY
+            records.
+         -  Constraints:
+            -  MUST not be empty when the DNSSEC Interface Type is set
+               to dnskey or both.
+
+9.20.10.  Host Config Object
+
+   -  Name: Discovery Host Config Object
+   -  Identifier: discoveryHostConfig
+   -  Extends: Discovery Object Config
+   -  Description: Describes the configuration of the Host Data Object.
+   -  Data Elements:
+      -  Values
+         -  Identifier: values
+         -  Cardinality: 1
+         -  Mutability: read-only
+         -  Data Type: Discovery Host Config Values Object
+         -  Description: The general configuration values of the Host
+            Data Object.
+         -  Constraints: (None)
+      -  TLD Configurations
+         -  Identifier: tldConfigs
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Discovery Host TLD Config Object
+         -  Description: The TLD-specific configurations of the Host
+            Data Object.  Each configuration applies to all TLDs listed
+            in it, so that TLDs with the same configuration share a
+            single entry.
+         -  Constraints: (None)
+
+9.20.11.  Host TLD Config Object
+
+   -  Name: Discovery Host TLD Config Object
+   -  Identifier: discoveryHostTldConfig
+   -  Extends: Discovery TLD Config Object
+   -  Description: Describes a configuration of the Host Data Object
+      that applies to the listed TLDs.
+   -  Data Elements:
+      -  Values
+         -  Identifier: values
+         -  Cardinality: 1
+         -  Mutability: read-only
+         -  Data Type: Discovery Host Config Values Object
+         -  Description: The configuration values that apply to the
+            listed TLDs.
+         -  Constraints: (None)
+
+9.20.12.  Host Config Values Object
+
+   -  Name: Discovery Host Config Values Object
+   -  Identifier: discoveryHostConfigValues
+   -  Description: The configuration values of the Host Data Object,
+      used in both its general and its TLD-specific configurations.
+   -  Data Elements:
+      -  DNS Record Types
+         -  Identifier: dnsRecordTypes
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Description: The DNS resource record types allowed in the
+            dns data element of a Host Data Object.
+         -  Constraints:
+            -  Each value MUST be a resource record type number assigned
+               in the IANA "Resource Record (RR) TYPEs" registry.
+      -  Maximum DNS Records
+         -  Identifier: maxDnsRecords
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Description: The maximum total number of DNS resource
+            records allowed per Host Data Object.
+         -  Constraints:
+            -  The value MUST be greater than or equal to zero.  Zero
+               indicates that no DNS resource records are allowed.
+      -  External Hosts Allowed
+         -  Identifier: externalHostsAllowed
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Boolean
+         -  Default: false
+         -  Description: Whether hosts outside the namespaces for which
+            the server is authoritative can be provisioned.
+         -  Constraints:
+            -  A value of false indicates that the server MUST reject
+               creation of an external host.
+      -  Glue Policy
+         -  Identifier: gluePolicy
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: String
+         -  Default: requiredForInternal
+         -  Description: The policy for providing A and AAAA glue
+            records when provisioning a host.
+         -  Constraints:
+            -  The value MUST be one of requiredForInternal, optional,
+               or prohibited.
+            -  requiredForInternal indicates that at least one A or AAAA
+               record is required for an internal host; records for
+               external hosts are optional.
+            -  optional indicates that the server imposes no additional
+               requirement to provide glue records.
+            -  prohibited indicates that A and AAAA records MUST NOT be
+               provided.
+
+9.20.13.  Contact Config Object
+
+   -  Name: Discovery Contact Config Object
+   -  Identifier: discoveryContactConfig
+   -  Extends: Discovery Object Config
+   -  Description: Describes the configuration of the Contact Data
+      Object.
+   -  Data Elements:
+      -  Values
+         -  Identifier: values
+         -  Cardinality: 1
+         -  Mutability: read-only
+         -  Data Type: Discovery Contact Config Values Object
+         -  Description: The general configuration values of the Contact
+            Data Object.
+         -  Constraints: (None)
+      -  TLD Configurations
+         -  Identifier: tldConfigs
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: Discovery Contact TLD Config Object
+         -  Description: The TLD-specific configurations of the Contact
+            Data Object.  Each configuration applies to all TLDs listed
+            in it, so that TLDs with the same configuration share a
+            single entry.
+         -  Constraints: (None)
+
+9.20.14.  Contact TLD Config Object
+
+   -  Name: Discovery Contact TLD Config Object
+   -  Identifier: discoveryContactTldConfig
+   -  Extends: Discovery TLD Config Object
+   -  Description: Describes a configuration of the Contact Data Object
+      that applies to the listed TLDs.
+   -  Data Elements:
+      -  Values
+         -  Identifier: values
+         -  Cardinality: 1
+         -  Mutability: read-only
+         -  Data Type: Discovery Contact Config Values Object
+         -  Description: The configuration values that apply to the
+            listed TLDs.
+         -  Constraints: (None)
+
+9.20.15.  Contact Config Values Object
+
+   -  Name: Discovery Contact Config Values Object
+   -  Identifier: discoveryContactConfigValues
+   -  Description: The configuration values of the Contact Data Object,
+      used in both its general and its TLD-specific configurations.
+   -  Data Elements:
+      -  Contact Kinds
+         -  Identifier: contactKinds
+         -  Cardinality: 0+
+         -  Mutability: read-only
+         -  Data Type: String
+         -  Default: individual, org
+         -  Description: The allowed values of the JSContact Card kind
+            member.
+         -  Constraints:
+            -  Each value MUST be individual or org, and values MUST be
+               unique.
+            -  A Card without a kind member is treated as individual and
+               MUST NOT be accepted if individual is not allowed.
+      -  Maximum Addresses
+         -  Identifier: maxAddresses
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Description: The maximum number of entries in the Card
+            addresses map.
+         -  Constraints: (None)
+      -  Maximum Localizations
+         -  Identifier: maxLocalizations
+         -  Cardinality: 0-1
+         -  Mutability: read-only
+         -  Data Type: Integer
+         -  Description: The maximum number of language-tagged entries
+            in the Card localizations map.
+         -  Constraints: (None)
+
+9.20.16.  IDN LGR Object
 
    -  Name: Discovery IDN LGR Object
    -  Identifier: discoveryIdnLgr
@@ -3866,7 +4294,7 @@ Table of Contents
             the specified TLDs.
          -  Constraints: (None)
 
-9.20.5.  Notice Object
+9.20.17.  Notice Object
 
    -  Name: Discovery Notice Object
    -  Identifier: discoveryNotice
@@ -5869,7 +6297,8 @@ Table of Contents
       -  Mutability: read-only
       -  Data Type: String
       -  Description: The TLDs supported by the server, for example
-         "example" or "org".
+         "example" or "org".  TLD-specific configuration is provided per
+         data object in objects.
       -  Constraints: (None)
 
    -  Extensions
@@ -5893,11 +6322,12 @@ Table of Contents
    -  Objects
 
       -  Identifier: objects
-      -  Cardinality: 1+
+      -  Cardinality: 1
       -  Mutability: read-only
-      -  Data Type: String
-      -  Description: The list of identifiers of data objects supported
-         by the server
+      -  Data Type: Discovery Objects Object
+      -  Description: The data objects supported by the server, each
+         with its general configuration and optional TLD-specific
+         configurations.
       -  Constraints: (None)
 
    -  Date and Time
@@ -8682,6 +9112,441 @@ Table of Contents
 
                                   Table 59
 
+   Object: discoveryObjects
+
+   Object Name: Discovery Objects Object
+
+   Object Type: Component
+
+   Description: Lists the data objects supported by the server, each
+   with its configuration.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +============+=======+=====+============+===========+===============+
+   | Element    |Element|Card.| Mutability | Data Type | Description   |
+   | Identifier |Name   |     |            |           |               |
+   +============+=======+=====+============+===========+===============+
+   | domainName |Domain |0-1  | read-only  | Discovery | The           |
+   |            |Name   |     |            | Domain    | configuration |
+   |            |       |     |            | Name      | of the Domain |
+   |            |       |     |            | Config    | Name Data     |
+   |            |       |     |            | Object    | Object.       |
+   +------------+-------+-----+------------+-----------+---------------+
+   | host       |Host   |0-1  | read-only  | Discovery | The           |
+   |            |       |     |            | Host      | configuration |
+   |            |       |     |            | Config    | of the Host   |
+   |            |       |     |            | Object    | Data Object.  |
+   +------------+-------+-----+------------+-----------+---------------+
+   | contact    |Contact|0-1  | read-only  | Discovery | The           |
+   |            |       |     |            | Contact   | configuration |
+   |            |       |     |            | Config    | of the        |
+   |            |       |     |            | Object    | Contact Data  |
+   |            |       |     |            |           | Object.       |
+   +------------+-------+-----+------------+-----------+---------------+
+
+                                  Table 60
+
+   Object: discoveryObjectConfig
+
+   Object Name: Discovery Object Config
+
+   Object Type: Component
+
+   Description: The common base of the configuration objects of all Data
+   Objects.
+
+   Reference: [This-ID]
+
+   Data Elements: (None)
+
+   Object: discoveryTldConfig
+
+   Object Name: Discovery TLD Config Object
+
+   Object Type: Component
+
+   Description: The common base of the TLD-specific configurations of
+   all Data Objects.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +============+=========+=====+============+========+===============+
+   | Element    | Element |Card.| Mutability | Data   | Description   |
+   | Identifier | Name    |     |            | Type   |               |
+   +============+=========+=====+============+========+===============+
+   | tlds       | TLDs    |1+   | read-only  | String | The TLDs to   |
+   |            |         |     |            |        | which this    |
+   |            |         |     |            |        | configuration |
+   |            |         |     |            |        | applies.      |
+   +------------+---------+-----+------------+--------+---------------+
+
+                                 Table 61
+
+   Object: discoveryDomainNameConfig
+
+   Object Name: Discovery Domain Name Config Object
+
+   Object Type: Component
+
+   Extends: discoveryObjectConfig
+
+   Description: Describes the configuration of the Domain Name Data
+   Object.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +==========+==============+=====+==========+=========+==============+
+   |Element   |Element Name  |Card.|Mutability|Data Type|Description   |
+   |Identifier|              |     |          |         |              |
+   +==========+==============+=====+==========+=========+==============+
+   |values    |Values        |1    |read-only |Discovery|The general   |
+   |          |              |     |          |Domain   |configuration |
+   |          |              |     |          |Name     |values of the |
+   |          |              |     |          |Config   |Domain Name   |
+   |          |              |     |          |Values   |Data Object.  |
+   |          |              |     |          |Object   |              |
+   +----------+--------------+-----+----------+---------+--------------+
+   |tldConfigs|TLD           |0+   |read-only |Discovery|The TLD-      |
+   |          |Configurations|     |          |Domain   |specific      |
+   |          |              |     |          |Name TLD |configurations|
+   |          |              |     |          |Config   |of the Domain |
+   |          |              |     |          |Object   |Name Data     |
+   |          |              |     |          |         |Object, each  |
+   |          |              |     |          |         |shared by all |
+   |          |              |     |          |         |TLDs listed in|
+   |          |              |     |          |         |it.           |
+   +----------+--------------+-----+----------+---------+--------------+
+
+                                  Table 62
+
+   Object: discoveryDomainNameTldConfig
+
+   Object Name: Discovery Domain Name TLD Config Object
+
+   Object Type: Component
+
+   Extends: discoveryTldConfig
+
+   Description: Describes a configuration of the Domain Name Data Object
+   that applies to the listed TLDs.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +============+=======+=====+============+===========+===============+
+   | Element    |Element|Card.| Mutability | Data Type | Description   |
+   | Identifier |Name   |     |            |           |               |
+   +============+=======+=====+============+===========+===============+
+   | values     |Values |1    | read-only  | Discovery | The           |
+   |            |       |     |            | Domain    | configuration |
+   |            |       |     |            | Name      | values that   |
+   |            |       |     |            | Config    | apply to the  |
+   |            |       |     |            | Values    | listed TLDs.  |
+   |            |       |     |            | Object    |               |
+   +------------+-------+-----+------------+-----------+---------------+
+
+                                  Table 63
+
+   Object: discoveryDomainNameConfigValues
+
+   Object Name: Discovery Domain Name Config Values Object
+
+   Object Type: Component
+
+   Description: The configuration values of the Domain Name Data Object,
+   used in both its general and its TLD-specific configurations.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +=====================+============+=====+==========+=======+============+
+   |Element Identifier   |Element Name|Card.|Mutability|Data   |Description |
+   |                     |            |     |          |Type   |            |
+   +=====================+============+=====+==========+=======+============+
+   |regPeriod            |Registration|0+   |read-only |Period |The         |
+   |                     |Periods     |     |          |Object |registration|
+   |                     |            |     |          |       |periods     |
+   |                     |            |     |          |       |allowed.    |
+   +---------------------+------------+-----+----------+-------+------------+
+   |nameserverType       |Nameserver  |0-1  |read-only |String |The         |
+   |                     |Interface   |     |          |       |nameserver  |
+   |                     |Type        |     |          |       |interface   |
+   |                     |            |     |          |       |supported:  |
+   |                     |            |     |          |       |host or ns. |
+   +---------------------+------------+-----+----------+-------+------------+
+   |transferDirection    |Transfer    |0-1  |read-only |String |The transfer|
+   |                     |Direction   |     |          |       |direction   |
+   |                     |            |     |          |       |supported:  |
+   |                     |            |     |          |       |push, pull, |
+   |                     |            |     |          |       |or both.    |
+   +---------------------+------------+-----+----------+-------+------------+
+   |maxContacts          |Max Contacts|0-1  |read-only |Integer|The maximum |
+   |                     |            |     |          |       |number of   |
+   |                     |            |     |          |       |contacts    |
+   |                     |            |     |          |       |allowed.    |
+   +---------------------+------------+-----+----------+-------+------------+
+   |maxHosts             |Max Hosts   |0-1  |read-only |Integer|The maximum |
+   |                     |            |     |          |       |number of   |
+   |                     |            |     |          |       |hosts       |
+   |                     |            |     |          |       |allowed.    |
+   +---------------------+------------+-----+----------+-------+------------+
+   |dnssecType           |DNSSEC      |0-1  |read-only |String |The DNSSEC  |
+   |                     |Interface   |     |          |       |interface   |
+   |                     |Type        |     |          |       |supported:  |
+   |                     |            |     |          |       |dnskey, ds, |
+   |                     |            |     |          |       |both, or    |
+   |                     |            |     |          |       |none.       |
+   +---------------------+------------+-----+----------+-------+------------+
+   |dnssecAlg            |DNSSEC      |0+   |read-only |Integer|The DNSSEC  |
+   |                     |Algorithms  |     |          |       |algorithm   |
+   |                     |            |     |          |       |numbers     |
+   |                     |            |     |          |       |allowed.    |
+   +---------------------+------------+-----+----------+-------+------------+
+   |dnssecDsDigestType   |DNSSEC DS   |0+   |read-only |Integer|The DS      |
+   |                     |Digest Types|     |          |       |digest type |
+   |                     |            |     |          |       |numbers     |
+   |                     |            |     |          |       |allowed for |
+   |                     |            |     |          |       |DS records. |
+   +---------------------+------------+-----+----------+-------+------------+
+   |dnssecDnskeyFlags    |DNSSEC      |0+   |read-only |Integer|The DNSKEY  |
+   |                     |DNSKEY Flags|     |          |       |flag values |
+   |                     |            |     |          |       |allowed for |
+   |                     |            |     |          |       |DNSKEY      |
+   |                     |            |     |          |       |records.    |
+   +---------------------+------------+-----+----------+-------+------------+
+   |dnssecDnskeyProtocols|DNSSEC      |0+   |read-only |Integer|The DNSKEY  |
+   |                     |DNSKEY      |     |          |       |protocol    |
+   |                     |Protocols   |     |          |       |values      |
+   |                     |            |     |          |       |allowed for |
+   |                     |            |     |          |       |DNSKEY      |
+   |                     |            |     |          |       |records.    |
+   +---------------------+------------+-----+----------+-------+------------+
+
+                                  Table 64
+
+   Object: discoveryHostConfig
+
+   Object Name: Discovery Host Config Object
+
+   Object Type: Component
+
+   Extends: discoveryObjectConfig
+
+   Description: Describes the configuration of the Host Data Object.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +==========+==============+=====+==========+=========+==============+
+   |Element   |Element Name  |Card.|Mutability|Data Type|Description   |
+   |Identifier|              |     |          |         |              |
+   +==========+==============+=====+==========+=========+==============+
+   |values    |Values        |1    |read-only |Discovery|The general   |
+   |          |              |     |          |Host     |configuration |
+   |          |              |     |          |Config   |values of the |
+   |          |              |     |          |Values   |Host Data     |
+   |          |              |     |          |Object   |Object.       |
+   +----------+--------------+-----+----------+---------+--------------+
+   |tldConfigs|TLD           |0+   |read-only |Discovery|The TLD-      |
+   |          |Configurations|     |          |Host TLD |specific      |
+   |          |              |     |          |Config   |configurations|
+   |          |              |     |          |Object   |of the Host   |
+   |          |              |     |          |         |Data Object,  |
+   |          |              |     |          |         |each shared by|
+   |          |              |     |          |         |all TLDs      |
+   |          |              |     |          |         |listed in it. |
+   +----------+--------------+-----+----------+---------+--------------+
+
+                                  Table 65
+
+   Object: discoveryHostTldConfig
+
+   Object Name: Discovery Host TLD Config Object
+
+   Object Type: Component
+
+   Extends: discoveryTldConfig
+
+   Description: Describes a configuration of the Host Data Object that
+   applies to the listed TLDs.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +============+=======+=====+============+===========+===============+
+   | Element    |Element|Card.| Mutability | Data Type | Description   |
+   | Identifier |Name   |     |            |           |               |
+   +============+=======+=====+============+===========+===============+
+   | values     |Values |1    | read-only  | Discovery | The           |
+   |            |       |     |            | Host      | configuration |
+   |            |       |     |            | Config    | values that   |
+   |            |       |     |            | Values    | apply to the  |
+   |            |       |     |            | Object    | listed TLDs.  |
+   +------------+-------+-----+------------+-----------+---------------+
+
+                                  Table 66
+
+   Object: discoveryHostConfigValues
+
+   Object Name: Discovery Host Config Values Object
+
+   Object Type: Component
+
+   Description: The configuration values of the Host Data Object, used
+   in both its general and its TLD-specific configurations.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +====================+========+=====+==========+=======+=============+
+   |Element Identifier  |Element |Card.|Mutability|Data   |Description  |
+   |                    |Name    |     |          |Type   |             |
+   +====================+========+=====+==========+=======+=============+
+   |dnsRecordTypes      |DNS     |0+   |read-only |Integer|The DNS      |
+   |                    |Record  |     |          |       |resource     |
+   |                    |Types   |     |          |       |record types |
+   |                    |        |     |          |       |allowed in   |
+   |                    |        |     |          |       |the host DNS |
+   |                    |        |     |          |       |data.        |
+   +--------------------+--------+-----+----------+-------+-------------+
+   |maxDnsRecords       |Maximum |0-1  |read-only |Integer|The maximum  |
+   |                    |DNS     |     |          |       |total number |
+   |                    |Records |     |          |       |of DNS       |
+   |                    |        |     |          |       |resource     |
+   |                    |        |     |          |       |records      |
+   |                    |        |     |          |       |allowed per  |
+   |                    |        |     |          |       |host.        |
+   +--------------------+--------+-----+----------+-------+-------------+
+   |externalHostsAllowed|External|0-1  |read-only |Boolean|Whether hosts|
+   |                    |Hosts   |     |          |       |outside the  |
+   |                    |Allowed |     |          |       |server's     |
+   |                    |        |     |          |       |authoritative|
+   |                    |        |     |          |       |namespaces   |
+   |                    |        |     |          |       |can be       |
+   |                    |        |     |          |       |provisioned. |
+   +--------------------+--------+-----+----------+-------+-------------+
+   |gluePolicy          |Glue    |0-1  |read-only |String |The policy   |
+   |                    |Policy  |     |          |       |for providing|
+   |                    |        |     |          |       |A and AAAA   |
+   |                    |        |     |          |       |glue records.|
+   +--------------------+--------+-----+----------+-------+-------------+
+
+                                  Table 67
+
+   Object: discoveryContactConfig
+
+   Object Name: Discovery Contact Config Object
+
+   Object Type: Component
+
+   Extends: discoveryObjectConfig
+
+   Description: Describes the configuration of the Contact Data Object.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +==========+==============+=====+==========+=========+==============+
+   |Element   |Element Name  |Card.|Mutability|Data Type|Description   |
+   |Identifier|              |     |          |         |              |
+   +==========+==============+=====+==========+=========+==============+
+   |values    |Values        |1    |read-only |Discovery|The general   |
+   |          |              |     |          |Contact  |configuration |
+   |          |              |     |          |Config   |values of the |
+   |          |              |     |          |Values   |Contact Data  |
+   |          |              |     |          |Object   |Object.       |
+   +----------+--------------+-----+----------+---------+--------------+
+   |tldConfigs|TLD           |0+   |read-only |Discovery|The TLD-      |
+   |          |Configurations|     |          |Contact  |specific      |
+   |          |              |     |          |TLD      |configurations|
+   |          |              |     |          |Config   |of the Contact|
+   |          |              |     |          |Object   |Data Object,  |
+   |          |              |     |          |         |each shared by|
+   |          |              |     |          |         |all TLDs      |
+   |          |              |     |          |         |listed in it. |
+   +----------+--------------+-----+----------+---------+--------------+
+
+                                  Table 68
+
+   Object: discoveryContactTldConfig
+
+   Object Name: Discovery Contact TLD Config Object
+
+   Object Type: Component
+
+   Extends: discoveryTldConfig
+
+   Description: Describes a configuration of the Contact Data Object
+   that applies to the listed TLDs.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+    +============+=======+=====+============+=========+===============+
+    | Element    |Element|Card.| Mutability |Data Type| Description   |
+    | Identifier |Name   |     |            |         |               |
+    +============+=======+=====+============+=========+===============+
+    | values     |Values |1    | read-only  |Discovery| The           |
+    |            |       |     |            |Contact  | configuration |
+    |            |       |     |            |Config   | values that   |
+    |            |       |     |            |Values   | apply to the  |
+    |            |       |     |            |Object   | listed TLDs.  |
+    +------------+-------+-----+------------+---------+---------------+
+
+                                  Table 69
+
+   Object: discoveryContactConfigValues
+
+   Object Name: Discovery Contact Config Values Object
+
+   Object Type: Component
+
+   Description: The configuration values of the Contact Data Object,
+   used in both its general and its TLD-specific configurations.
+
+   Reference: [This-ID]
+
+   Data Elements
+
+   +================+=============+=====+==========+=======+===============+
+   |Element         |Element Name |Card.|Mutability|Data   |Description    |
+   |Identifier      |             |     |          |Type   |               |
+   +================+=============+=====+==========+=======+===============+
+   |contactKinds    |Contact Kinds|0+   |read-only |String |The allowed    |
+   |                |             |     |          |       |values of the  |
+   |                |             |     |          |       |JSContact Card |
+   |                |             |     |          |       |kind member.   |
+   +----------------+-------------+-----+----------+-------+---------------+
+   |maxAddresses    |Maximum      |0-1  |read-only |Integer|The maximum    |
+   |                |Addresses    |     |          |       |number of      |
+   |                |             |     |          |       |entries in the |
+   |                |             |     |          |       |Card addresses |
+   |                |             |     |          |       |map.           |
+   +----------------+-------------+-----+----------+-------+---------------+
+   |maxLocalizations|Maximum      |0-1  |read-only |Integer|The maximum    |
+   |                |Localizations|     |          |       |number of      |
+   |                |             |     |          |       |language-tagged|
+   |                |             |     |          |       |localized      |
+   |                |             |     |          |       |representations|
+   |                |             |     |          |       |in the Card.   |
+   +----------------+-------------+-----+----------+-------+---------------+
+
+                                  Table 70
+
    Object: discoveryIdnLgr
 
    Object Name: Discovery IDN LGR Object
@@ -8719,7 +9584,7 @@ Table of Contents
    |            |       |     |            |       | specified TLDs.   |
    +------------+-------+-----+------------+-------+-------------------+
 
-                                  Table 60
+                                  Table 71
 
    Object: discoveryNotice
 
@@ -8748,7 +9613,7 @@ Table of Contents
    |          |           |     |          |         | the notice.     |
    +----------+-----------+-----+----------+---------+-----------------+
 
-                                  Table 61
+                                  Table 72
 
    Object: discovery
 
@@ -8762,80 +9627,67 @@ Table of Contents
 
    Data Elements
 
-   +===========+===========+=====+==========+===================+===========+
-   |Identifier |Name       |Card.|Mutability|Data Type          |Description|
-   +===========+===========+=====+==========+===================+===========+
-   |versions   |Versions   |1+   |read-only |Discovery Version  |The        |
-   |           |           |     |          |Object             |versions of|
-   |           |           |     |          |                   |RPP        |
-   |           |           |     |          |                   |supported  |
-   |           |           |     |          |                   |by the     |
-   |           |           |     |          |                   |server.    |
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |environment|Environment|1    |read-only |Discovery          |Information|
-   |           |           |     |          |Environment Object |about the  |
-   |           |           |     |          |                   |RPP server.|
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |tlds       |TLDs       |1+   |read-only |String             |The TLDs   |
-   |           |           |     |          |                   |supported  |
-   |           |           |     |          |                   |by the     |
-   |           |           |     |          |                   |server.    |
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |extensions |Extensions |0+   |read-only |Extension Object   |The        |
-   |           |           |     |          |                   |extensions |
-   |           |           |     |          |                   |supported  |
-   |           |           |     |          |                   |by the     |
-   |           |           |     |          |                   |server.    |
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |profiles   |Profiles   |0+   |read-only |String             |The        |
-   |           |           |     |          |                   |profiles   |
-   |           |           |     |          |                   |supported  |
-   |           |           |     |          |                   |by the     |
-   |           |           |     |          |                   |server.    |
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |objects    |Objects    |1+   |read-only |String             |The        |
-   |           |           |     |          |                   |resource   |
-   |           |           |     |          |                   |collections|
-   |           |           |     |          |                   |supported  |
-   |           |           |     |          |                   |by the     |
-   |           |           |     |          |                   |server.    |
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |datetime   |Date and   |1    |read-only |Timestamp          |The current|
-   |           |Time       |     |          |                   |date and   |
-   |           |           |     |          |                   |time of the|
-   |           |           |     |          |                   |server.    |
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |links      |Links      |0+   |read-only |LabelledAggregation|Links to   |
-   |           |           |     |          |[String]           |documents  |
-   |           |           |     |          |                   |related to |
-   |           |           |     |          |                   |the use of |
-   |           |           |     |          |                   |RPP with   |
-   |           |           |     |          |                   |the server,|
-   |           |           |     |          |                   |labelled   |
-   |           |           |     |          |                   |with a     |
-   |           |           |     |          |                   |relation   |
-   |           |           |     |          |                   |type       |
-   |           |           |     |          |                   |registered |
-   |           |           |     |          |                   |in the IANA|
-   |           |           |     |          |                   |"Link      |
-   |           |           |     |          |                   |Relation   |
-   |           |           |     |          |                   |Types"     |
-   |           |           |     |          |                   |registry.  |
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |idnLgr     |IDN LGRs   |0+   |read-only |Discovery IDN LGR  |The Label  |
-   |           |           |     |          |Object             |Generation |
-   |           |           |     |          |                   |Rulesets   |
-   |           |           |     |          |                   |supported  |
-   |           |           |     |          |                   |by the     |
-   |           |           |     |          |                   |server.    |
-   +-----------+-----------+-----+----------+-------------------+-----------+
-   |notices    |Notices    |0+   |read-only |Discovery Notice   |Notices    |
-   |           |           |     |          |Object             |from the   |
-   |           |           |     |          |                   |server     |
-   |           |           |     |          |                   |operator.  |
-   +-----------+-----------+-----+----------+-------------------+-----------+
+   +===========+===========+=====+==========+===========================+===============+
+   |Identifier |Name       |Card.|Mutability|Data Type                  |Description    |
+   +===========+===========+=====+==========+===========================+===============+
+   |versions   |Versions   |1+   |read-only |Discovery Version Object   |The versions of|
+   |           |           |     |          |                           |RPP supported  |
+   |           |           |     |          |                           |by the server. |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |environment|Environment|1    |read-only |Discovery Environment      |Information    |
+   |           |           |     |          |Object                     |about the RPP  |
+   |           |           |     |          |                           |server.        |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |tlds       |TLDs       |1+   |read-only |String                     |The TLDs       |
+   |           |           |     |          |                           |supported by   |
+   |           |           |     |          |                           |the server.    |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |extensions |Extensions |0+   |read-only |Extension Object           |The extensions |
+   |           |           |     |          |                           |supported by   |
+   |           |           |     |          |                           |the server.    |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |profiles   |Profiles   |0+   |read-only |String                     |The profiles   |
+   |           |           |     |          |                           |supported by   |
+   |           |           |     |          |                           |the server.    |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |objects    |Objects    |1    |read-only |Discovery Objects Object   |The data       |
+   |           |           |     |          |                           |objects        |
+   |           |           |     |          |                           |supported by   |
+   |           |           |     |          |                           |the server,    |
+   |           |           |     |          |                           |each with its  |
+   |           |           |     |          |                           |general        |
+   |           |           |     |          |                           |configuration  |
+   |           |           |     |          |                           |and optional   |
+   |           |           |     |          |                           |TLD-specific   |
+   |           |           |     |          |                           |configurations.|
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |datetime   |Date and   |1    |read-only |Timestamp                  |The current    |
+   |           |Time       |     |          |                           |date and time  |
+   |           |           |     |          |                           |of the server. |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |links      |Links      |0+   |read-only |LabelledAggregation[String]|Links to       |
+   |           |           |     |          |                           |documents      |
+   |           |           |     |          |                           |related to the |
+   |           |           |     |          |                           |use of RPP with|
+   |           |           |     |          |                           |the server,    |
+   |           |           |     |          |                           |such as        |
+   |           |           |     |          |                           |policies and   |
+   |           |           |     |          |                           |terms, labelled|
+   |           |           |     |          |                           |with a relation|
+   |           |           |     |          |                           |type.          |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |idnLgr     |IDN LGRs   |0+   |read-only |Discovery IDN LGR Object   |The Label      |
+   |           |           |     |          |                           |Generation     |
+   |           |           |     |          |                           |Rulesets       |
+   |           |           |     |          |                           |supported by   |
+   |           |           |     |          |                           |the server.    |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
+   |notices    |Notices    |0+   |read-only |Discovery Notice Object    |Notices from   |
+   |           |           |     |          |                           |the server     |
+   |           |           |     |          |                           |operator.      |
+   +-----------+-----------+-----+----------+---------------------------+---------------+
 
-                                  Table 62
+                                  Table 73
 
    Operations
 
@@ -9147,7 +9999,7 @@ Table of Contents
    |                          |      | described above.      |         |
    +--------------------------+------+-----------------------+---------+
 
-       Table 63: Initial RPP Domain Name Status Values Registrations
+       Table 74: Initial RPP Domain Name Status Values Registrations
 
 19.5.  RPP Host Status Values Registry
 
@@ -9295,7 +10147,7 @@ Table of Contents
    |                        |        | party action.       |           |
    +------------------------+--------+---------------------+-----------+
 
-           Table 64: Initial RPP Host Status Values Registrations
+           Table 75: Initial RPP Host Status Values Registrations
 
 19.6.  RPP Contact Status Values Registry
 
@@ -9464,7 +10316,7 @@ Table of Contents
    |                          |        | action.           |           |
    +--------------------------+--------+-------------------+-----------+
 
-         Table 65: Initial RPP Contact Status Values Registrations
+         Table 76: Initial RPP Contact Status Values Registrations
 
 19.7.  RPP Organisation Role Status Values Registry
 
@@ -9526,7 +10378,7 @@ Table of Contents
    |                      |        | added or removed.     |           |
    +----------------------+--------+-----------------------+-----------+
 
-    Table 66: Initial RPP Organisation Role Status Values Registrations
+    Table 77: Initial RPP Organisation Role Status Values Registrations
 
 19.8.  RPP Organisation Status Values Registry
 
@@ -9688,7 +10540,7 @@ Table of Contents
    |                        |         | action.            |           |
    +------------------------+---------+--------------------+-----------+
 
-       Table 67: Initial RPP Organisation Status Values Registrations
+       Table 78: Initial RPP Organisation Status Values Registrations
 
 19.9.  RPP User Status Values Registry
 
@@ -9749,7 +10601,7 @@ Table of Contents
    |             |         | MUST be rejected.             |           |
    +-------------+---------+-------------------------------+-----------+
 
-           Table 68: Initial RPP User Status Values Registrations
+           Table 79: Initial RPP User Status Values Registrations
 
 19.10.  URN Sub-namespace for RPP (urn:ietf:params:rpp)
 
@@ -9845,6 +10697,14 @@ Table of Contents
 21.  Changes History
 
 draft-ietf-rpp-data-objects -02 - -03
+
+   -  synchronized discovery object IANA registrations with the current
+      definitions
+   -  added Discovery Objects Object and per data object Config, TLD
+      Config, and Config Values Objects, with TLD configurations shared
+      by multiple TLDs #219
+   -  made discovery configuration values optional, with defaults #219
+   -  added Default data element attribute #219
 
 draft-ietf-rpp-data-objects -01 - -02
 

@@ -141,6 +141,9 @@
 #                   false when absent (the draft's default)
 #     visibility:   the element's "* Visibility:" bullet, "default" or
 #                   "onDemand"; "default" when absent (the draft's default)
+#     default:      the element's "* Default:" bullet as a list of its
+#                   backticked literals (e.g. ["individual", "org"]); empty
+#                   list when absent (no default applies)
 #     notes:        orphan prose inside the element's own block not captured
 #                   by any of the fields above (e.g. a stray unstructured
 #                   paragraph). Empty list if none. A table found in any
@@ -185,7 +188,7 @@
 #                                  the draft's "* Data Elements:" list:
 #                                  identifier, name, cardinality,
 #                                  data_type, description, constraints,
-#                                  restrictions, notes — same meaning as
+#                                  restrictions, default, notes — same meaning as
 #                                  for elements
 #                   null only if neither the operation nor a default
 #                   declares it (reported as [OP IO MISSING]).
