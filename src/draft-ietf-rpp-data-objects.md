@@ -201,15 +201,14 @@ The definition of each data element within an object consists of the following a
   * read-write: The element's value can be set and modified by the client.
 * Direct Access: An optional flag indicating whether the associated object or objects are additionally exposed as an addressable sub-resource of the containing object. When set to `true`, the associated object or objects are exposed as a sub-resource that can be addressed independently of the containing object, in addition to their inline representation within it. When absent or set to `false`, the element is accessed only inline. The default value is `false`.
 
-A data element is required when the lower bound of its cardinality is greater than zero (`1`, `1+`, or `X-Y` with X greater than 0); otherwise it is optional.
+    A data element is required when the lower bound of its cardinality is greater than zero (`1`, `1+`, or `X-Y` with X greater than 0); otherwise it is optional.
 
-The Direct Access flag is applicable only to a data element whose Data Type is an association (Aggregation, Composition, Labelled Aggregation, Dictionary Aggregation, Labelled Composition, or Dictionary Composition) with a Data Object, Component Object, or Process Object, of any cardinality. Where such a data element has a cardinality greater than `1`, the associated object type MUST define a Unique Identifier, so that an individual associated object can be addressed unambiguously among the collection.
-* Visibility: An optional attribute indicating whether the data element is included in operation output by default. It MUST be one of the following:
+    The Direct Access flag is applicable only to a data element whose Data Type is an association (Aggregation, Composition, Labelled Aggregation, Dictionary Aggregation, Labelled Composition, or Dictionary Composition) with a Data Object, Component Object, or Process Object, of any cardinality. Where such a data element has a cardinality greater than `1`, the associated object type MUST define a Unique Identifier, so that an individual associated object can be addressed unambiguously among the collection.
+
+* Visibility: An optional attribute indicating whether the data element is included in operation output by default. The Visibility attribute affects operation output only. It does not affect whether a client can provide the element as input.It MUST be one of the following:
   * default: The element is included in the output of any operation returning the containing object, subject to authorisation and server policy. This value applies when the attribute is absent.
   * onDemand: The element is included in the output only when the client explicitly requests it using the Include Elements parameter (see (#include-elements)), subject to authorisation and server policy.
 * Default: An optional attribute giving the value that applies when an optional data element is absent. It MUST NOT be given for a required data element. The value is written as one or more literals, each enclosed in backticks and separated by commas, for example `` `pull` `` or `` `individual`, `org` ``. More than one literal is allowed only when the upper bound of the cardinality is greater than one. When the attribute is absent, no default applies.
-
-The Visibility attribute affects operation output only. It does not affect whether a client can provide the element as input.
 
 ## Inheritance {#inheritance}
 
