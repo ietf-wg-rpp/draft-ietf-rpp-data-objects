@@ -167,9 +167,12 @@ Defined near the top of `check_iana_consistency.py`:
   element/operation), `elements`, `operations`, `subsections`,
   `supported_processes`.
 - `ElementDef` also carries `direct_access` (bool, default `False`),
-  `visibility` (`default`/`onDemand`, default `default`), `extra_attrs`
+  `visibility` (`default`/`onDemand`, default `default`), `default`
+  (`list[str]`, the backticked literals of `* Default:`; `ParamDef` has the
+  same field plus `default_raw`, validated by `check_operation_item_attrs()`
+  → `[INPUT|PARAM ATTR INVALID]`), `extra_attrs`
   (bullets beyond `ELEMENT_ATTR_KEYS`, reported as `[ELEM ATTR UNKNOWN]`)
-  and `attr_values` (raw Direct Access/Visibility values, validated by
+  and `attr_values` (raw Direct Access/Visibility/Default values, validated by
   `check_element_attrs()` → `[ELEM ATTR INVALID]`).
 
 `NORMATIVE_TOPLEVEL_SECTIONS` / `SECTION_TO_OBJ_TYPE` list every H1 section
