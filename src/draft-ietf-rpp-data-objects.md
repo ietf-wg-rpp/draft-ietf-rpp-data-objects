@@ -2716,7 +2716,7 @@ A> TBC: IANA registry for contact role label?
   * Description: DNS resource records and operational controls related to the domain name. This structure follows the unified DNS data model defined in [@I-D.simmen-rpp-dns-data], providing a single container for all DNS-related provisioning data including delegation, DNSSEC, and other record types.
   * Constraints:
     * The type of the record entries MAY be constrained by the server policy.
-    * A server MUST support either the DS or DNSKEY or both record types for DNSSEC provisioning, the server policy MAY further constrain which of these types are actually allowed.
+    * A server MUST support either the DS or DNSKEY or both record types for DNSSEC provisioning
     * In EPP Compatibility Profile the following additional and stricter rules apply:
       * A server MUST support the NS, A, and AAAA record types
       * If DNSSEC Extension [@RFC5910] is in use, the server MUST additionally support DS and/or DNSKEY record types.
