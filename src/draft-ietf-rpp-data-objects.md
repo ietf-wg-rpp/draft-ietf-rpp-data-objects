@@ -1672,7 +1672,7 @@ Table: User Status Exclusions
     * Constraints:
       * The value MUST be an IPv6 address in the text representation defined in [@!RFC5952].
 
-### DNS MX RDATA Object
+### DNS MX Record Object
 
 * Name: DNS MX Record Object
 * Identifier: dnsRecordMx
@@ -3187,11 +3187,15 @@ The following data elements are defined for the Domain Name Data Object.
   * Data Type: DNS Data Object
   * Description: DNS resource records and operational controls related to the domain name. This structure follows the unified DNS data model defined in [@I-D.simmen-rpp-dns-data], providing a single container for all DNS-related provisioning data including delegation, DNSSEC, and other record types.
   * Constraints:
-    * The type of the record entries MAY be constrained by the server policy. Typically the values would be limited to allowed parent-side resource record types.
-    * In EPP Compatibility Profile, a server MUST support NS, A, and AAAA record types for delegation, and with DNSSEC Extension [@RFC5910] a server MUST additionally support DS and/or DNSKEY record types. 
+    * The type of the record entries MAY be constrained by the server policy.
+    * A server MUST support either the DS or DNSKEY or both record types for DNSSEC provisioning
+    * In EPP Compatibility Profile the following additional and stricter rules apply:
+      * A server MUST support the NS, A, and AAAA record types
+      * If DNSSEC Extension [@RFC5910] is in use, the server MUST additionally support DS and/or DNSKEY record types.
+      * A server MUST NOT allow mixing of DS and DNSKEY record types within a single request or response, except during a transition period, during which the server MAY support both.
     * The names of DNS entries MUST be the domain name itself or subordinate to the domain name and MUST NOT be below zone cut in case of present delegation.
-    * A server MAY forbid use of NS/A/AAAA record types if the server only supports host object model through Nameserver property defining those records. 
-    * MUST not be used when 1 or more nameservers are specified through the Nameserver element.
+    * A server MAY forbid use of NS/A/AAAA record types if the server only supports host object model through the `"Nameservers"` property.
+    * Using the `"dns"` property with NS records when 1 or more nameservers are specified through the Nameserver element is forbidden.
 
 * Subordinate Hosts
   * Identifier: subordinateHosts
@@ -6321,6 +6325,10 @@ A> TODO: write security considerations, if any
 {removeInRFC="true"}
 {toc="exclude"}
 # Changes History
+
+## draft-ietf-rpp-data-objects -02 - -03
+
+* Added constrainst for the use of DNSSEC record types #225
 
 {toc="exclude"}
 {numbered="false"}
