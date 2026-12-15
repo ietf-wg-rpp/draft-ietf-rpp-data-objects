@@ -130,18 +130,19 @@ identically, each against its own IANA table:
 
 | Code | Meaning |
 | ---- | ------- |
-| `[INPUT\|PARAM ATTR NOT APPLICABLE]` | A normative Input Data Element or Parameter declares an attribute bullet other than Identifier, Cardinality, Data Type, Description, Constraints (`PARAM_ATTR_KEYS`), e.g. Mutability. Reported whether or not the object is in IANA. |
+| `[INPUT\|PARAM ATTR NOT APPLICABLE]` | A normative Input Data Element or Parameter declares an attribute bullet other than Identifier, Cardinality, Data Type, Description, Constraints, Default (`PARAM_ATTR_KEYS`), e.g. Mutability. Reported whether or not the object is in IANA. |
+| `[INPUT\|PARAM ATTR INVALID]` | A normative Input Data Element or Parameter has an invalid `Default` (same rules as for elements, `_default_problems()`). |
 
 ### Data-element attributes (normative-only)
 
-The IANA tables carry no Direct Access or Visibility column, so these are
+The IANA tables carry no Direct Access, Visibility or Default column, so these are
 checked against the draft's own "Data Element Semantics" definitions only
 (`check_element_attrs()`):
 
 | Code | Meaning |
 | ---- | ------- |
 | `[ELEM ATTR UNKNOWN]` | An element declares an attribute bullet not in `ELEMENT_ATTR_KEYS` (kept in `extra_attrs`) |
-| `[ELEM ATTR INVALID]` | `Direct Access` is not `true`/`false`; `Visibility` is not `default`/`onDemand`; or `Direct Access: true` on an element whose Data Type is not an association (`_is_association_type()`): a bracketed notation from `ASSOCIATION_NOTATIONS` (`Aggregation[Type]`, …), or a Composition — the bare Name of a normative object (`Type`) |
+| `[ELEM ATTR INVALID]` | `Direct Access` is not `true`/`false`; `Visibility` is not `default`/`onDemand`; or `Direct Access: true` on an element whose Data Type is not an association (`_is_association_type()`): a bracketed notation from `ASSOCIATION_NOTATIONS` (`Aggregation[Type]`, …), or a Composition — the bare Name of a normative object (`Type`); or a `Default` that is not one or more backticked literals separated by commas, is given on a required element (cardinality lower bound > 0), or has several literals where the cardinality allows at most one value (`_default_problems()`) |
 
 ### Supported-process level (normative-only, no IANA table involved)
 
@@ -447,7 +448,11 @@ the first heading, so the last element never absorbs following subsections.
 `* Direct Access:` and `* Visibility:` are parsed into
 `ElementDef.direct_access` (bool, default `false`) and
 `ElementDef.visibility` (`default` | `onDemand`, default `default`), the
-defaults the draft defines for an absent bullet. Raw values are kept in
+defaults the draft defines for an absent bullet. `* Default:` is parsed
+into `ElementDef.default` (`list[str]`, the backticked literals in order;
+`[]` when absent or malformed), and the same bullet on an Input Data Element
+or Parameter into `ParamDef.default` (raw value in `ParamDef.default_raw`).
+Raw values are kept in
 `attr_values` for validation; other attribute bullets go to `extra_attrs`
 (see [Data-element attributes](#data-element-attributes-normative-only)),
 which is never exported: it blocks `--yaml-out` instead.
@@ -838,6 +843,7 @@ elements:
     restrictions: {}       # structured rules from prose mappings
     direct_access: false   # "* Direct Access:"; false if absent
     visibility: default    # "* Visibility:"; "default" if absent
+    default: []            # "* Default:" literals, e.g. ["individual", "org"]; [] if absent
     notes: []              # orphan prose inside this element's own block
 operations:
   - identifier: create
