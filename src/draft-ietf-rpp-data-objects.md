@@ -166,13 +166,12 @@ RPP distinguishes between standardised and private extensions:
 
 * Private (non-standardised) extensions MAY be defined for use within specific implementations or organisations. Private extensions are not required to be registered with IANA, but MUST still use unique identifiers that are unlikely to conflict with standardised extensions or other private extensions. The use of reverse domain notation as a prefix (e.g., `org.example.rpp.myElement`) is RECOMMENDED for private extension identifiers to avoid naming collisions.
 
-### Extension Points
+### Extension Points {#extension-points}
 
 The following aspects of the data model are extensible:
 
 * New data objects: Additional resource or component objects MAY be defined by extensions and registered with IANA.
 * New data elements: Extensions MAY add new data elements to existing data objects. Such elements follow the same Data Element Semantics as core data elements.
-* New DNS record types: Extensions MAY define new DNS Record Component objects for additional DNS resource record types. A new DNS Record Component object MUST extend the DNS Record Component Object (see (#dns-records)), either directly or through another DNS Record Component object.
 * New associations: Extensions MAY introduce new associations between existing or new objects.
 * New operations: Extensions MAY define entirely new operations on existing or new data objects.
 * New processes: Extensions MAY define new Process Objects and MAY declare that existing or new Data Objects support them. A new Process Object MUST extend the Base Process Object, either directly or through another Process Object.
@@ -1863,6 +1862,83 @@ A> TODO: Model Disclose in universal (extendible) way
 * Name: Disclose Object
 * Identifier: disclose
 * Description: TBD
+
+## Problem Detail Object {#problem-detail-object}
+
+* Name: Problem Detail Object
+* Identifier: problemDetail
+* Description: Describes an error that prevented the processing of a requested operation. It is based on the Problem Details model of [@!RFC9457] and carries one or more Error Objects detailing the individual errors.
+* Data Elements:
+  * Type
+    * Identifier: type
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: String
+    * Description: Identifies the Problem Detail type.
+    * Constraints:
+      * The value MUST be the fixed string `urn:ietf:params:rpp:error` to indicate that this is an RPP Problem Detail.
+  * Title
+    * Identifier: title
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: String
+    * Description: A short human-readable description of the Problem Detail type.
+    * Constraints: (None)
+  * Status
+    * Identifier: status
+    * Cardinality: 0-1
+    * Mutability: read-only
+    * Data Type: Integer
+    * Description: The status code of the protocol used to convey the error.
+    * Constraints:
+      * When the Problem Detail is conveyed over HTTP, the value MUST reflect the HTTP status code of the response.
+  * Errors
+    * Identifier: errors
+    * Cardinality: 1+
+    * Mutability: read-only
+    * Data Type: Error Object
+    * Description: Objects detailing the individual errors that occurred, including optional references to the values in the original request that were not acceptable to the server.
+    * Constraints:
+      * A server SHOULD include at least one Error Object.
+      * An Error Object MAY be an object defined by an extension that extends the Error Object (see (#extension-points)).
+
+## Error Object {#error-object}
+
+* Name: Error Object
+* Identifier: error
+* Description: Details an individual error that occurred while processing a request.
+* Data Elements:
+  * Type
+    * Identifier: type
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: String
+    * Description: Identifies the error type.
+    * Constraints:
+      * The value SHOULD be a URI. The URI MAY be dereferenceable to obtain human-readable documentation about the error type.
+  * Result
+    * Identifier: result
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: String
+    * Description: The RPP result code associated with the error.
+    * Constraints:
+      * The value MUST be a result code defined by the RPP protocol mapping.
+  * Paths
+    * Identifier: paths
+    * Cardinality: 0+
+    * Mutability: read-only
+    * Data Type: String
+    * Description: JSONPath [@!RFC9535] expressions identifying the value(s) in the request that caused the error.
+    * Constraints:
+      * The element MAY be omitted if no specific value in the request can be identified as the cause of the error.
+  * Reason
+    * Identifier: reason
+    * Cardinality: 1
+    * Mutability: read-only
+    * Data Type: String
+    * Description: A human-readable detailed description of the error.
+    * Constraints: (None)
 
 ## Restore Report Object
 
@@ -4548,6 +4624,42 @@ Data Elements
 | method             | Method                    | 1     | create-only | String    | The identifier of the RPP authorisation method.                                                                                                                                           |
 | authdata           | Authorisation Information | 1     | create-only | String    | The value of the authorisation information. It might be as simple as a password string, but also more complex values like public key certificates or tokens encoded as string are possible. |
 
+Object: problemDetail
+
+Object Name: Problem Detail Object
+
+Object Type: Component
+
+Description: Describes an error that prevented the processing of a requested action.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type    | Description                                                                 |
+| ------------------ | ------------ | ----- | ---------- | ------------ | --------------------------------------------------------------------------- |
+| type               | Type         | 1     | read-only  | String       | Fixed string `urn:ietf:params:rpp:error`.                                   |
+| title              | Title        | 1     | read-only  | String       | A short human-readable description of the Problem Detail type.              |
+| status             | Status       | 0-1   | read-only  | Integer      | The status code of the protocol used to convey the error.                   |
+| errors             | Errors       | 1+    | read-only  | Error Object | Objects detailing the individual errors that occurred.                      |
+
+Object: error
+
+Object Name: Error Object
+
+Object Type: Component
+
+Description: Details an individual error that occurred while processing a request.
+
+Reference: [This-ID]
+
+Data Elements
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description                                                                 |
+| ------------------ | ------------ | ----- | ---------- | --------- | --------------------------------------------------------------------------- |
+| type               | Type         | 1     | read-only  | String    | Identifies the error type, SHOULD be a URI.                                 |
+| result             | Result       | 1     | read-only  | String    | The RPP result code associated with the error.                              |
+| paths              | Paths        | 0+    | read-only  | String    | JSONPath expressions identifying the request value(s) that caused the error. |
+| reason             | Reason       | 1     | read-only  | String    | A human-readable detailed description of the error.                         |
+
 Object: domainStatus
 
 Object Name: Domain Name Status Object
@@ -6330,6 +6442,7 @@ A> TODO: write security considerations, if any
 ## draft-ietf-rpp-data-objects -02 - -03
 
 * Added constrainst for the use of DNSSEC record types #225
+* added Problem Detail Object and Error Object component objects #258
 
 {toc="exclude"}
 {numbered="false"}
